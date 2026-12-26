@@ -8,6 +8,7 @@ R=dist/deb; rm -rf "$R"; mkdir -p "$R/DEBIAN" "$R/usr/bin" "$R/etc/ai-intercepto
 install -m 0755 target/x86_64-unknown-linux-musl/release/ai-interceptor "$R/usr/bin/"
 install -m 0640 config/example.json "$R/etc/ai-interceptor/config.json"
 install -m 0644 packaging/apache/ai-interceptor.conf "$R/etc/ai-interceptor/apache-vhost.conf"
+mkdir -p "$R/etc/logrotate.d"; install -m 0644 packaging/logrotate/ai-interceptor "$R/etc/logrotate.d/ai-interceptor"
 install -m 0644 config/allow.list "$R/etc/ai-interceptor/allow.list"
 install -m 0644 config/deny.list "$R/etc/ai-interceptor/deny.list"
 install -m 0644 packaging/systemd/ai-interceptor-*.service packaging/systemd/ai-interceptor-*.timer "$R/lib/systemd/system/"

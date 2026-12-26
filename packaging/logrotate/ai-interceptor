@@ -1,0 +1,10 @@
+/var/log/ai-interceptor/*.log {
+	daily
+	rotate 14
+	maxage 14
+	compress
+	delaycompress
+	missingok
+	notifempty
+	copytruncate
+}
