@@ -104,6 +104,9 @@ pub struct Alert {
     pub mail_from: String,
     #[serde(default)]
     pub min_interval_min: u64,
+    /// local times for one combined mail (e.g. ["07:30", "18:30"]); empty = one mail per alert (min_interval_min apart)
+    #[serde(default)]
+    pub digest_times: Vec<String>,
     /// optional URL the watcher POSTs its report to (JSON); token header X-AII-Token
     #[serde(default)]
     pub report_url: String,

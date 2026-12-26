@@ -267,18 +267,87 @@ pub fn run_once(cfg: &Config, cfg_path: &str, quiet: bool) -> Value {
     if bans >= 20 {
         alerts.push(("bans".into(), format!("{bans} Sperren in dieser Runde.")));
     }
-    let min_iv = if cfg.alert.min_interval_min == 0 { 30 } else { cfg.alert.min_interval_min } * 60;
     let mut sent = Vec::new();
-    for (cat, text) in &alerts {
-        let last = st.pointer(&format!("/last_mail/{cat}")).and_then(|x| x.as_u64()).unwrap_or(0);
-        if t - last >= min_iv {
-            if !st.get("last_mail").map(|x| x.is_object()).unwrap_or(false) {
-                st["last_mail"] = json!({});
+    if cfg.alert.digest_times.is_empty() {
+        let min_iv = if cfg.alert.min_interval_min == 0 { 30 } else { cfg.alert.min_interval_min } * 60;
+        for (cat, text) in &alerts {
+            let last = st.pointer(&format!("/last_mail/{cat}")).and_then(|x| x.as_u64()).unwrap_or(0);
+            if t - last >= min_iv {
+                if !st.get("last_mail").map(|x| x.is_object()).unwrap_or(false) {
+                    st["last_mail"] = json!({});
+                }
+                st["last_mail"][cat] = json!(t);
+                sent.push(cat.clone());
+                let body = format!("{text}\n\nModus: {}\nStatus: {}\n", cfg.mode, serde_json::to_string_pretty(&status).unwrap_or_default());
+                mail(cfg, &format!("[ai-interceptor] {cat}: {}", text.lines().next().unwrap_or("")), &body);
             }
-            st["last_mail"][cat] = json!(t);
-            sent.push(cat.clone());
-            let body = format!("{text}\n\nModus: {}\nStatus: {}\n", cfg.mode, serde_json::to_string_pretty(&status).unwrap_or_default());
-            mail(cfg, &format!("[ai-interceptor] {cat}: {}", text.lines().next().unwrap_or("")), &body);
+        }
+    } else {
+        // digest: collect everything, send one mail at the given local times
+        if !st.get("digest").map(|x| x.is_object()).unwrap_or(false) {
+            st["digest"] = json!({"since": t, "rounds": 0, "bans": 0, "swarms": 0, "hot": 0, "storms": 0, "forest": 0, "alerts": {}, "actions": []});
+        }
+        let d = &mut st["digest"];
+        let inc = |d: &mut Value, k: &str, n: u64| { d[k] = json!(d[k].as_u64().unwrap_or(0) + n); };
+        inc(d, "rounds", 1);
+        inc(d, "bans", bans);
+        inc(d, "swarms", swarms.len() as u64);
+        inc(d, "hot", hot.len() as u64);
+        inc(d, "storms", storms.len() as u64);
+        let ff = forest_rep.get("flagged").and_then(|x| x.as_u64()).unwrap_or(0);
+        if ff > d["forest"].as_u64().unwrap_or(0) { d["forest"] = json!(ff); }   // most in one round, not a sum
+        for (cat, text) in &alerts {
+            let n = d["alerts"][cat]["count"].as_u64().unwrap_or(0) + 1;
+            d["alerts"][cat] = json!({"count": n, "last": text});
+        }
+        if let Some(arr) = d["actions"].as_array_mut() {
+            for a in &actions {
+                if !arr.iter().any(|x| x.as_str() == Some(a)) { arr.push(json!(a)); }
+            }
+            let n = arr.len();
+            if n > 40 { arr.drain(0..n - 40); }
+        }
+        // local wall clock via date(1) – no time-zone crate needed
+        let (_, clock) = run("date", &["+%H %M %S"]);
+        let hms: Vec<u64> = clock.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+        if hms.len() == 3 {
+            let midnight = t - (hms[0] * 3600 + hms[1] * 60 + hms[2]);
+            let last = st.get("last_digest").and_then(|x| x.as_u64()).unwrap_or(0);
+            let due = cfg.alert.digest_times.iter().filter_map(|s| {
+                let (h, m) = s.split_once(':')?;
+                Some(midnight + h.parse::<u64>().ok()? * 3600 + m.parse::<u64>().ok()? * 60)
+            }).filter(|&slot| slot <= t && slot > last).max();
+            if let Some(slot) = due {
+                let d = st["digest"].clone();
+                let since = d["since"].as_u64().unwrap_or(t);
+                let mut body = format!("Lagebericht seit {} Stunden ({} Wächter-Runden), Modus: {}\n\n",
+                    (t - since) / 3600, d["rounds"], cfg.mode);
+                body += &format!("Sperren: {} · Schwärme: {} · heiße Netze: {} · Fehlerstürme: {} · Verhalten auffällig (höchstens je Runde): {}\n",
+                    d["bans"], d["swarms"], d["hot"], d["storms"], d["forest"]);
+                if let Some(tot) = status.get("total") { body += &format!("Entscheidungen seit Start der Prüfstelle: {tot}\n"); }
+                if let Some(w) = st.get("last_takt") { body += &format!("Taktscanner-Suche zuletzt: vor {} min\n", (t - w.as_u64().unwrap_or(t)) / 60); }
+                let al = d["alerts"].as_object().cloned().unwrap_or_default();
+                if al.is_empty() {
+                    body += "\nKeine Meldungen. Alles ruhig.\n";
+                } else {
+                    body += "\nMeldungen:\n";
+                    for (cat, v) in &al {
+                        body += &format!("- {cat} ({}×): {}\n", v["count"], v["last"].as_str().unwrap_or(""));
+                    }
+                }
+                if let Some(arr) = d["actions"].as_array() {
+                    if !arr.is_empty() {
+                        body += "\nWas der Wächter getan hat:\n";
+                        for a in arr { body += &format!("- {}\n", a.as_str().unwrap_or("")); }
+                    }
+                }
+                body += &format!("\nAktueller Status:\n{}\n", serde_json::to_string_pretty(&status).unwrap_or_default());
+                let subj = if al.is_empty() { "[ai-interceptor] Lagebericht: ruhig".to_string() } else { format!("[ai-interceptor] Lagebericht: {} Meldung(en)", al.len()) };
+                mail(cfg, &subj, &body);
+                sent.push("digest".into());
+                st["last_digest"] = json!(slot);
+                st["digest"] = json!({"since": t, "rounds": 0, "bans": 0, "swarms": 0, "hot": 0, "storms": 0, "forest": 0, "alerts": {}, "actions": []});
+            }
         }
     }
 

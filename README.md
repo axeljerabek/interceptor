@@ -259,7 +259,7 @@ All fields are optional; see [`config/example.json`](config/example.json).
 | `limits` | `nav_10s`, `nav_60s`, `pass_factor`, `no_asset_navs`, `chal_ban`, `ban_secs`, `ban_max_secs`, `kernel_strikes`, `preview_60s` |
 | `swarm` | `window_secs`, `min_nets`, `min_navs`, `max_pass_share`, `max_asset_share`, `flag_secs` |
 | `brake` | `floor_per_min`, `factors` (levels 1–3 × baseline), `hold_min` |
-| `alert` | `mail_to`, `mail_from`, `min_interval_min`, `report_url`, `report_token_file`, `report_resolve` |
+| `alert` | `mail_to`, `mail_from`, `min_interval_min`, `digest_times` (e.g. `["07:30","18:30"]`: one combined report at those local times instead of single alerts), `report_url`, `report_token_file`, `report_resolve` |
 | `access_log`, `err_storm`, `hot_asn_ips`, `kernel_ports` | watcher inputs and thresholds |
 | `allow_file`, `deny_file` | manual lists, default `/etc/ai-interceptor/allow.list` and `deny.list`; picked up within 10 s, entries with `until=` expire by themselves |
 | `attack_query_re` | attacks in the decoded query string (SQL injection, XSS, traversal, JNDI) → ban like a probe; a sensible default is built in |
