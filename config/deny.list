@@ -1,0 +1,5 @@
+# ai-interceptor manual deny list
+# one entry per line: 203.0.113.7 · 198.51.100.0/24 · asn:64500 · ua:SomeAgent/\d
+# optional: until=YYYY-MM-DD (expires by itself) and a note after #
+# allow beats every rule; deny comes right after allow. Changes are picked up within 10 seconds.
+# ai-interceptor deny add ENTRY [until=YYYY-MM-DD] [note]  ·  ai-interceptor deny rm ENTRY  ·  ai-interceptor deny ls

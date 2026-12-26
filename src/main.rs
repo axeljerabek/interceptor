@@ -8,6 +8,8 @@
 //!   ai-interceptor check 'KEY'       decide one request key (debug)
 //!   ai-interceptor status            current status of the running gate
 //!   ai-interceptor ban IP [reason] | unban CIDR | hot ASN [hours]
+//!   ai-interceptor allow|deny add ENTRY [until=YYYY-MM-DD] [note] | rm ENTRY | ls   manual lists
+//!   ai-interceptor forest LOG         behaviour analysis (Isolation Forest) of an access log, top addresses
 //!
 //! Config: -c FILE or AII_CONFIG, default /etc/ai-interceptor/config.json
 
@@ -15,8 +17,10 @@ mod config;
 mod crypto;
 mod enforce;
 mod engine;
+mod forest;
 mod gate;
 mod lists;
+mod manual;
 mod nets;
 mod replay;
 mod util;
@@ -91,6 +95,27 @@ fn main() {
             };
             util::append_line(&q, &line);
             println!("queued: {line} (applied by the gate within 10 s)");
+        }
+        "allow" | "deny" => {
+            let c = load();
+            let path = if cmd == "allow" { c.allow_file.clone() } else { c.deny_file.clone() };
+            manual::cli(&path, &args[1..]);
+        }
+        "forest" => {
+            let c = load();
+            match args.get(1) {
+                Some(p) => {
+                    let text = std::fs::read_to_string(p).unwrap_or_default();
+                    let eng = engine::Engine::new(c.clone());
+                    let (profiles, scored) = forest::analyse(&c, &eng, &text, i64::MAX / 4);
+                    let picked = forest::pick(&c, profiles, &scored);
+                    println!("addresses with ≥ {} requests: {profiles}, unusual (score ≥ {}): {}", c.forest.min_requests, c.forest.threshold, picked.len());
+                    for s in scored.iter().take(25) {
+                        println!("{:.3} {:>6} {:<40} {}", s.score, s.requests, s.ip, s.ua.chars().take(70).collect::<String>());
+                    }
+                }
+                None => eprintln!("forest needs a log file"),
+            }
         }
         "version" | "--version" => println!("ai-interceptor {}", env!("CARGO_PKG_VERSION")),
         _ => {

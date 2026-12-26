@@ -114,8 +114,11 @@ have a human click once than let one bad bot through.**
 
 | Check | Examples | Result |
 |---|---|---|
+| Manual allow list | your addresses, networks, ASNs, user agents (`allow.list`) | **ok**, before every other check |
+| Manual deny list | same format (`deny.list`), optional expiry date | **deny** |
 | Active ban | earlier strikes | **deny**; from 2nd strike also dropped in the kernel firewall (ipset) |
 | Crawler claim | `Googlebot`, `GPTBot`, `ClaudeBot` from outside the published ranges | **deny** + strike |
+| Attack in the query | `?id=1' UNION SELECT …`, `EXTRACTVALUE(`, `<script`, `../../`, `${jndi:` | **deny** + double strike |
 | Probe / honeypot | `/.env`, `/.git/`, `wp-login.php`, `/swagger.json`, a hidden trap link | **deny** + double strike |
 | Named agents | Grok/xAI, Bytespider, scrapers without published networks | **deny** |
 | Scripts & automation | HTTP libraries, headless browsers, Puppeteer/Playwright/Selenium, coding agents | **deny** |
@@ -125,6 +128,7 @@ have a human click once than let one bad bot through.**
 | Data-centre networks | browsers from AWS, Azure, Alibaba, Tencent, Hetzner, OVH, DigitalOcean … | **challenge** |
 | Speed | page views per 10 s / 60 s | **challenge**, with pass **slow (429)**, extreme **ban** |
 | No assets | many pages, no CSS/JS/images, no cookies | **challenge** |
+| Behaviour (Isolation Forest) | an address that behaves unlike everybody else in the last hour | **challenge** for 6 h |
 | Swarm | one fingerprint from ≥ 12 networks in 5 min, no cookies, no assets | **challenge**, if it continues **deny** |
 | Emergency brake | guest page views ≫ normal | level 1 cloud out · level 2 challenge all new guests · level 3 503 for guests without pass |
 | Too many challenges | 6 unsolved challenges in 10 min | ban |
@@ -215,6 +219,10 @@ ai-interceptor check 'KEY'                 decide one request key (debugging)
 ai-interceptor ban 203.0.113.7 [reason]    strike an address
 ai-interceptor unban 203.0.113.7/32        lift a ban (also in the firewall)
 ai-interceptor hot 64512 [hours]           treat an ASN like a data-centre network
+ai-interceptor allow add 198.51.100.0/24 [until=2027-01-31] [note]   manual allow list (beats every rule)
+ai-interceptor deny add asn:64500 [until=…] [note]                    manual deny list (address, network, asn:N, ua:REGEX)
+ai-interceptor allow|deny rm ENTRY · allow|deny ls
+ai-interceptor forest LOG                  behaviour analysis of an access log: the most unusual addresses
 ai-interceptor lists                       refresh crawler ranges and ASN table now
 ai-interceptor watch                       one guard round, prints the report
 ai-interceptor enforce --flush             clear all kernel bans
@@ -249,6 +257,21 @@ All fields are optional; see [`config/example.json`](config/example.json).
 | `brake` | `floor_per_min`, `factors` (levels 1–3 × baseline), `hold_min` |
 | `alert` | `mail_to`, `mail_from`, `min_interval_min`, `report_url`, `report_token_file`, `report_resolve` |
 | `access_log`, `err_storm`, `hot_asn_ips`, `kernel_ports` | watcher inputs and thresholds |
+| `allow_file`, `deny_file` | manual lists, default `/etc/ai-interceptor/allow.list` and `deny.list`; picked up within 10 s, entries with `until=` expire by themselves |
+| `attack_query_re` | attacks in the decoded query string (SQL injection, XSS, traversal, JNDI) → ban like a probe; a sensible default is built in |
+| `forest` | behaviour tracking: `enabled`, `act`, `window_min` (60), `min_requests` (15), `threshold` (0.62), `max_share` (0.02), `hold_hours` (6), `trees`, `sample` |
+
+### Behaviour tracking (Isolation Forest)
+
+Every round the watcher builds one behaviour profile per address from the last hour of the access log – tempo,
+regularity of the gaps, share of images/styles, errors, variety of pages, query strings, user agents, methods, depth –
+and lets an [Isolation Forest](https://en.wikipedia.org/wiki/Isolation_forest) find the ones that behave unlike everybody else.
+A flagged address is not banned: it only has to pass the challenge on its next page (people click once, machines stay out).
+Allow-listed addresses, verified crawlers, shared egress networks and app/API traffic on the open paths are never flagged.
+See the most unusual addresses of any log with `ai-interceptor forest LOG`; the live result is in `state/forest.json`.
+
+On its first evening in shadow mode it picked out a distributed SQL-injection run from ten residential addresses
+before any rule named it – which is how the query-string attack check came about.
 
 ## What it deliberately does not do
 

@@ -153,6 +153,9 @@ pub struct Config {
     /// exploit probes (.env, .git …): ban immediately
     #[serde(default)]
     pub probe_re: String,
+    /// attacks in the query string (SQL injection, XSS, path traversal) – checked on the decoded query, ban like a probe
+    #[serde(default = "d_attack")]
+    pub attack_query_re: String,
     /// honeypot paths that no human reaches: ban immediately
     #[serde(default)]
     pub trap_re: String,
@@ -200,7 +203,61 @@ pub struct Config {
     /// watcher: an ASN whose addresses were denied this often (distinct addresses, one round) is treated as cloud for 6 h
     #[serde(default = "d_hot")]
     pub hot_asn_ips: usize,
+    /// manual allow list (addresses, networks, asn:N, ua:REGEX, until=YYYY-MM-DD) – beats every rule
+    #[serde(default = "d_allow_file")]
+    pub allow_file: String,
+    /// manual deny list, same format – checked right after the allow lists
+    #[serde(default = "d_deny_file")]
+    pub deny_file: String,
+    /// behaviour tracking with an Isolation Forest (watcher)
+    #[serde(default)]
+    pub forest: ForestCfg,
 }
+fn d_attack() -> String {
+    r"(?i)union(?:\s|/\*.*?\*/|\+|\(|%)+(?:all(?:\s|/\*.*?\*/|\+)+)?select\b|extractvalue\s*\(|updatexml\s*\(|\bsleep\s*\(\s*\d|benchmark\s*\(\s*\d|information_schema|load_file\s*\(|waitfor\s+delay|\b(?:and|or)\s+\d+\s*=\s*\d+\s*(?:--|#|$)|['\x22)]\s*(?:and|or)\s+['\x22(]?\w+['\x22]?\s*=|order\s+by\s+\d+\s*--|<script|javascript:|\bon(?:error|load)\s*=|\.\./\.\./|/etc/passwd|\$\{jndi:".into()
+}
+fn d_allow_file() -> String { "/etc/ai-interceptor/allow.list".into() }
+fn d_deny_file() -> String { "/etc/ai-interceptor/deny.list".into() }
+
+#[derive(Deserialize, Serialize, Clone, Debug)]
+pub struct ForestCfg {
+    /// false = only report (report.json / forest.json), true = flagged addresses must pass the challenge
+    #[serde(default = "d_true")]
+    pub enabled: bool,
+    #[serde(default = "d_true")]
+    pub act: bool,
+    /// minutes of access log looked at
+    #[serde(default = "d_f_win")]
+    pub window_min: u64,
+    /// addresses with fewer requests in the window are not scored
+    #[serde(default = "d_f_min")]
+    pub min_requests: usize,
+    /// anomaly score from which an address is flagged (0.5 = average, 1 = extremely isolated)
+    #[serde(default = "d_f_thr")]
+    pub threshold: f64,
+    /// never flag more than this share of the scored addresses in one round
+    #[serde(default = "d_f_share")]
+    pub max_share: f64,
+    /// how long a flagged address has to pass the challenge
+    #[serde(default = "d_f_hold")]
+    pub hold_hours: u64,
+    #[serde(default = "d_f_trees")]
+    pub trees: usize,
+    #[serde(default = "d_f_sample")]
+    pub sample: usize,
+}
+impl Default for ForestCfg {
+    fn default() -> Self {
+        ForestCfg { enabled: true, act: true, window_min: d_f_win(), min_requests: d_f_min(), threshold: d_f_thr(), max_share: d_f_share(), hold_hours: d_f_hold(), trees: d_f_trees(), sample: d_f_sample() }
+    }
+}
+fn d_f_win() -> u64 { 60 }
+fn d_f_min() -> usize { 15 }
+fn d_f_thr() -> f64 { 0.62 }
+fn d_f_share() -> f64 { 0.02 }
+fn d_f_hold() -> u64 { 6 }
+fn d_f_trees() -> usize { 100 }
+fn d_f_sample() -> usize { 256 }
 fn d_ports() -> String { "80,443".into() }
 fn d_err() -> usize { 40 }
 fn d_hot() -> usize { 15 }

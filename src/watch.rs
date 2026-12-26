@@ -142,6 +142,27 @@ pub fn run_once(cfg: &Config, cfg_path: &str, quiet: bool) -> Value {
     }
 
     // 5. gate events since last round
+    // behaviour: Isolation Forest over the last hour of the access log
+    let mut forest_rep = json!(null);
+    if cfg.forest.enabled && !cfg.access_log.is_empty() {
+        let (text, _) = read_from(&cfg.access_log, u64::MAX, 48 * 1024 * 1024);
+        let eng = crate::engine::Engine::new(cfg.clone());
+        let (profiles, scored) = crate::forest::analyse(cfg, &eng, &text, cfg.forest.window_min as i64 * 60);
+        let picked = crate::forest::pick(cfg, profiles, &scored);
+        let flagged: HashSet<&str> = picked.iter().map(|s| s.ip.as_str()).collect();
+        if cfg.forest.act {
+            for s in &picked {
+                append_line(&cmd_q, &format!("suspect {} {}", s.ip, cfg.forest.hold_hours * 3600));
+            }
+        }
+        if !picked.is_empty() {
+            actions.push(format!("forest: {} of {} addresses unusual → {}", picked.len(), profiles, if cfg.forest.act { "challenge" } else { "report only" }));
+        }
+        let top: Vec<Value> = scored.iter().take(30).map(|s| crate::forest::to_json(s, flagged.contains(s.ip.as_str()))).collect();
+        forest_rep = json!({"profiles": profiles, "flagged": picked.len(), "act": cfg.forest.act, "threshold": cfg.forest.threshold, "top": top});
+        let _ = write_atomic(&format!("{}/forest.json", cfg.state_dir), serde_json::to_vec_pretty(&forest_rep).unwrap_or_default().as_slice());
+    }
+
     let ev_path = format!("{}/events.log", cfg.log_dir);
     let eoff = st.get("ev_off").and_then(|x| x.as_u64()).unwrap_or(0);
     let (etext, enew) = read_from(&ev_path, eoff, 64 * 1024 * 1024);
@@ -221,7 +242,7 @@ pub fn run_once(cfg: &Config, cfg_path: &str, quiet: bool) -> Value {
     let report = json!({
         "ts": t, "mode": cfg.mode, "gate_ok": gate_ok, "gate_age": age,
         "status": status, "round": {"events": kinds, "reasons": whys, "bans": bans, "swarms": swarms, "brakes": brakes,
-        "hot_asns": hot, "error_storms": storms}, "actions": actions, "alerts": alerts.iter().map(|a| json!([a.0, a.1])).collect::<Vec<_>>(),
+        "hot_asns": hot, "error_storms": storms, "forest": forest_rep}, "actions": actions, "alerts": alerts.iter().map(|a| json!([a.0, a.1])).collect::<Vec<_>>(),
         "mailed": sent, "config": cfg_path,
     });
     let _ = write_atomic(&format!("{}/report.json", cfg.state_dir), serde_json::to_vec_pretty(&report).unwrap_or_default().as_slice());

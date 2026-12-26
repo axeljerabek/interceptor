@@ -91,6 +91,7 @@ struct Rx {
     script: Option<Regex>,
     deny: Option<Regex>,
     probe: Option<Regex>,
+    attack: Option<Regex>,
     trap: Option<Regex>,
     open: Option<Regex>,
     nochal: Option<Regex>,
@@ -150,6 +151,9 @@ pub struct Engine {
     pub cfg: Config,
     rx: Rx,
     allow: NetSet,
+    allow_m: crate::manual::ManualList,
+    deny_m: crate::manual::ManualList,
+    suspects: HashMap<u128, u64>,
     cloud: HashSet<u32>,
     shared: HashSet<u32>,
     no_strike: bool,
@@ -247,6 +251,7 @@ impl Engine {
             script: rx(&cfg.script_ua),
             deny: rx(&cfg.deny_ua),
             probe: rx(&cfg.probe_re),
+            attack: rx(&cfg.attack_query_re),
             trap: rx(&cfg.trap_re),
             open: rx(&cfg.open_paths_re),
             nochal: rx(&cfg.no_challenge_re),
@@ -258,6 +263,7 @@ impl Engine {
         };
         let events = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/events.log", cfg.log_dir)).ok();
         let t = now();
+        let (cfg_allow, cfg_deny) = (cfg.allow_file.clone(), cfg.deny_file.clone());
         let mut e = Engine {
             cloud: cfg.cloud_asns.iter().copied().collect(),
             shared: cfg.shared_asns.iter().copied().collect(),
@@ -266,6 +272,9 @@ impl Engine {
             cfg,
             rx: rxs,
             allow,
+            allow_m: crate::manual::ManualList::load(&cfg_allow, t),
+            deny_m: crate::manual::ManualList::load(&cfg_deny, t),
+            suspects: HashMap::new(),
             asn,
             pass_key,
             visitors: HashMap::new(),
@@ -412,6 +421,34 @@ impl Engine {
         false
     }
 
+    pub fn set_suspect(&mut self, ip: &IpAddr, until: u64) {
+        self.suspects.insert(ip_key(ip), until);
+    }
+
+    /// trusted = never flagged by behaviour: allow lists or a verified crawler from its own network
+    pub fn trusted(&self, ip: &IpAddr, ua: &str) -> bool {
+        let asn = self.asn.as_ref().map(|a| a.lookup(ip)).unwrap_or(0);
+        if self.allow.contains(ip) || self.allow_m.matches(ip, asn, ua) {
+            return true;
+        }
+        self.rx.bots.iter().any(|(_, re, set, asns, _)| re.is_match(ua) && (set.contains(ip) || (asn != 0 && asns.contains(&asn))))
+    }
+
+    /// shared egress network (Private Relay, CDN): many people behind one address
+    pub fn shared_net(&self, ip: &IpAddr) -> bool {
+        let asn = self.asn.as_ref().map(|a| a.lookup(ip)).unwrap_or(0);
+        asn != 0 && self.shared.contains(&asn)
+    }
+
+    /// manual lists changed on disk or an entry expired → reload them (keeps all other state)
+    pub fn reload_manual(&mut self, t: u64) {
+        self.allow_m = crate::manual::ManualList::load(&self.cfg.allow_file, t);
+        self.deny_m = crate::manual::ManualList::load(&self.cfg.deny_file, t);
+    }
+    pub fn manual_next_expiry(&self) -> u64 {
+        [self.allow_m.next_expiry, self.deny_m.next_expiry].into_iter().filter(|&x| x > 0).min().unwrap_or(0)
+    }
+
     pub fn set_hot_asn(&mut self, asn: u32, until: u64) {
         self.hot_asns.insert(asn, until);
     }
@@ -471,6 +508,7 @@ impl Engine {
             }
             self.seen_event.retain(|_, &mut s| t - s < 600);
             self.hot_asns.retain(|_, &mut u| u > t);
+            self.suspects.retain(|_, &mut u| u > t);
             let before = self.bans.len();
             self.bans.retain(|_, b| b.until > t);
             if self.bans.len() != before {
@@ -505,6 +543,13 @@ impl Engine {
         let asset = m(&self.rx.asset, path);
         let nav = !asset && (r.method == "GET" || r.method == "HEAD") && (r.sec_fetch_mode.is_empty() || r.sec_fetch_mode == "navigate");
         let asn = self.asn.as_ref().map(|a| a.lookup(&ip)).unwrap_or(0);
+        // manual lists: allow beats everything, deny comes right after
+        if self.allow_m.matches(&ip, asn, &r.ua) {
+            return (Verdict::Ok, "allow:manual".into());
+        }
+        if self.deny_m.matches(&ip, asn, &r.ua) {
+            return (Verdict::Deny, "deny:manual".into());
+        }
         self.no_strike = asn != 0 && self.shared.contains(&asn);
 
         // 1. active ban
@@ -536,6 +581,11 @@ impl Engine {
             self.strike(&ip, "probe", 2, t);
             self.event(key, "verdict", &r.ip, r, "probe", Verdict::Deny, json!({"asn": asn}));
             return (Verdict::Deny, "probe".into());
+        }
+        if !r.query.is_empty() && self.rx.attack.as_ref().map(|re| re.is_match(&decode(&decode(&r.query)))).unwrap_or(false) {
+            self.strike(&ip, "attack", 2, t);
+            self.event(key, "verdict", &r.ip, r, "attack", Verdict::Deny, json!({"asn": asn}));
+            return (Verdict::Deny, "attack".into());
         }
         if m(&self.rx.trap, path) {
             self.strike(&ip, "trap", 2, t);
@@ -646,6 +696,12 @@ impl Engine {
         if verdict == Verdict::Ok && asn != 0 && (self.cloud.contains(&asn) || self.hot_asns.get(&asn).map(|&u| u > t).unwrap_or(false)) {
             verdict = Verdict::Chal;
             why = format!("cloud:AS{asn}");
+        }
+
+        // behaviour: the Isolation Forest of the watcher found this address unlike everybody else
+        if verdict == Verdict::Ok && !pass && nav && !open && !m(&self.rx.nochal, path) && self.suspects.get(&key).map(|&u| u > t).unwrap_or(false) {
+            verdict = Verdict::Chal;
+            why = "forest".into();
         }
 
         // speed
@@ -804,6 +860,8 @@ impl Engine {
             "bans_recent": bans.iter().take(30).map(|b| json!({"cidr": b.cidr, "until": b.until, "strikes": b.strikes, "why": b.reason})).collect::<Vec<_>>(),
             "swarms": swarms,
             "hot_asns": self.hot_asns,
+            "suspects": self.suspects.values().filter(|&&u| u > now()).count(),
+            "manual": {"allow": self.allow_m.entries, "deny": self.deny_m.entries},
             "visitors": self.visitors.len(),
             "lists": self.list_counts,
             "asn_ranges": self.asn.as_ref().map(|a| a.ranges()).unwrap_or(0),
@@ -819,4 +877,30 @@ impl Engine {
         self.events = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/events.log", self.cfg.log_dir)).ok();
     }
 
+}
+
+/// percent-decoding (+ as space), lossy – only used to look for attack patterns
+fn decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'%' if i + 2 < b.len() => {
+                let h = |c: u8| (c as char).to_digit(16);
+                match (h(b[i + 1]), h(b[i + 2])) {
+                    (Some(x), Some(y)) => {
+                        out.push((x * 16 + y) as u8);
+                        i += 3;
+                        continue;
+                    }
+                    _ => out.push(b'%'),
+                }
+            }
+            b'+' => out.push(b' '),
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }

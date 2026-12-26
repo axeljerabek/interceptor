@@ -20,6 +20,11 @@ pub fn handle_commands(e: &mut Engine, cmds: Vec<String>) {
             ["unban", cidr] => {
                 e.unban(cidr);
             }
+            ["suspect", ip, secs] => {
+                if let (Ok(ip), Ok(s)) = (ip.parse(), secs.parse::<u64>()) {
+                    e.set_suspect(&ip, t + s);
+                }
+            }
             ["hot", asn, secs] => {
                 if let (Ok(a), Ok(s)) = (asn.parse(), secs.parse::<u64>()) {
                     e.set_hot_asn(a, t + s);
@@ -49,6 +54,8 @@ pub fn run(cfg_path: &str) {
     let kq = format!("{run_dir}/kernel.queue");
     let mut cfg_mtime = mtime(cfg_path);
     let mut reload_mtime = mtime(&reload_flag);
+    let list_mtime = |e: &Engine| mtime(&e.cfg.allow_file).max(mtime(&e.cfg.deny_file)) ^ (mtime(&e.cfg.allow_file) << 1);
+    let mut lists_mt = list_mtime(&eng);
     let mut last_status = 0u64;
     let mut last_save = now();
     let mut last_check = 0u64;
@@ -109,8 +116,16 @@ pub fn run(cfg_path: &str) {
                 if let Ok(c) = Config::load(cfg_path) {
                     eng.save_bans();
                     eng = Engine::new(c);
+                    lists_mt = list_mtime(&eng);
                     append_line(&format!("{log_dir}/events.log"), &format!("{{\"t\":{t},\"kind\":\"reload\"}}"));
                 }
+            }
+            let lm = list_mtime(&eng);
+            let exp = eng.manual_next_expiry();
+            if lm != lists_mt || (exp > 0 && t >= exp) {
+                lists_mt = lm;
+                eng.reload_manual(t);
+                append_line(&format!("{log_dir}/events.log"), &format!("{{\"t\":{t},\"kind\":\"reload\",\"what\":\"manual lists\"}}"));
             }
             let ev = format!("{log_dir}/events.log");
             if std::fs::metadata(&ev).map(|m| m.len() > 200 * 1024 * 1024).unwrap_or(false) {

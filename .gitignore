@@ -3,3 +3,5 @@
 config/*.json
 !config/example.json
 examples/demo/state/
+!config/allow.list
+!config/deny.list
