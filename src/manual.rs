@@ -60,8 +60,12 @@ pub fn parse_line(line: &str) -> Option<(String, u64)> {
 
 impl ManualList {
     pub fn load(path: &str, t: u64) -> ManualList {
+        Self::load_many(&[path], t)
+    }
+
+    pub fn load_many(paths: &[&str], t: u64) -> ManualList {
         let mut m = ManualList::default();
-        let text = std::fs::read_to_string(path).unwrap_or_default();
+        let text: String = paths.iter().map(|p| std::fs::read_to_string(p).unwrap_or_default() + "\n").collect();
         for line in text.lines() {
             let Some((e, until)) = parse_line(line) else { continue };
             if until != 0 && until <= t {

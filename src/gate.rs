@@ -59,7 +59,7 @@ pub fn run(cfg_path: &str) {
     let kq = format!("{run_dir}/kernel.queue");
     let mut cfg_mtime = mtime(cfg_path);
     let mut reload_mtime = mtime(&reload_flag);
-    let list_mtime = |e: &Engine| mtime(&e.cfg.allow_file) ^ (mtime(&e.cfg.deny_file) << 1) ^ (mtime(&e.cfg.observe_file) << 2);
+    let list_mtime = |e: &Engine| mtime(&e.cfg.allow_file) ^ (mtime(&e.cfg.deny_file) << 1) ^ (mtime(&e.cfg.observe_file) << 2) ^ (mtime(&format!("{}/observe_remote.list", e.cfg.state_dir)) << 3);
     let mut lists_mt = list_mtime(&eng);
     let mut last_status = 0u64;
     let mut last_save = now();

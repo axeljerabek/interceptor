@@ -264,6 +264,7 @@ All fields are optional; see [`config/example.json`](config/example.json).
 | `allow_file`, `deny_file` | manual lists, default `/etc/ai-interceptor/allow.list` and `deny.list`; picked up within 10 s, entries with `until=` expire by themselves |
 | `attack_query_re` | attacks in the decoded query string (SQL injection, XSS, traversal, JNDI) → ban like a probe; a sensible default is built in |
 | `observe_file` | observe list, default `/etc/ai-interceptor/observe.list` |
+| `observe_url`, `observe_token_file` | optional second observe list pulled from your admin system every 10 min (first line `# ai-interceptor observe …`, token as `X-AII-Token`); a failed fetch keeps the old list |
 | `takt` | watchers: `watch_paths_re` (default start page), `days` (14), `every_hours` (6), `min_runs`, `min_gap_min` (30), `min_regular` (0.7), `tolerance` (0.25), `jitter_min` (20), `min_days` (3), `still_days`, `still_hits`, `still_share`, `still_followed`, `hold_hours` (168), `act` |
 | `forest` | behaviour tracking: `enabled`, `act`, `window_min` (60), `min_requests` (15), `threshold` (0.62), `max_share` (0.02), `hold_hours` (6), `trees`, `sample` |
 

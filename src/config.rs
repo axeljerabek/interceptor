@@ -213,6 +213,13 @@ pub struct Config {
     /// for visitors you are watching on purpose (they should not notice anything)
     #[serde(default = "d_observe_file")]
     pub observe_file: String,
+    /// optional: fetch a second observe list from your admin system (plain text, same format, first line must start with
+    /// "# ai-interceptor observe"); the watcher pulls it every 10 minutes into state/observe_remote.list, a failed fetch keeps the old one
+    #[serde(default)]
+    pub observe_url: String,
+    /// file with the token sent as X-AII-Token
+    #[serde(default)]
+    pub observe_token_file: String,
     /// behaviour tracking with an Isolation Forest (watcher)
     #[serde(default)]
     pub forest: ForestCfg,

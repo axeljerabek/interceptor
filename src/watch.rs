@@ -142,6 +142,28 @@ pub fn run_once(cfg: &Config, cfg_path: &str, quiet: bool) -> Value {
     }
 
     // 5. gate events since last round
+    // observe list from the admin system
+    let last_obs = st.get("last_observe").and_then(|x| x.as_u64()).unwrap_or(0);
+    if !cfg.observe_url.is_empty() && t.saturating_sub(last_obs) >= 600 {
+        st["last_observe"] = json!(t);
+        let tok = std::fs::read_to_string(&cfg.observe_token_file).unwrap_or_default();
+        let hdr = format!("X-AII-Token: {}", tok.trim());
+        let (ok, body) = run("curl", &["-fsS", "--max-time", "20", "-A", "ai-interceptor-watch", "-H", hdr.as_str(), cfg.observe_url.as_str()]);
+        if ok && body.starts_with("# ai-interceptor observe") {
+            let clean: Vec<String> = body.lines().filter(|l| l.starts_with('#') || crate::manual::parse_line(l).is_some()).map(|l| l.to_string()).collect();
+            let entries = clean.iter().filter(|l| !l.starts_with('#')).count();
+            let p = format!("{}/observe_remote.list", cfg.state_dir);
+            let old: Vec<String> = std::fs::read_to_string(&p).unwrap_or_default().lines().filter(|l| !l.starts_with('#')).map(|l| l.to_string()).collect();
+            let new: Vec<String> = clean.iter().filter(|l| !l.starts_with('#')).cloned().collect();
+            if old != new {
+                let _ = write_atomic(&p, (clean.join("\n") + "\n").as_bytes());
+                actions.push(format!("observe list from admin: {entries} entries"));
+            }
+        } else {
+            alerts.push(("observe".into(), "Beobachtungsliste aus dem Admin nicht abrufbar – die alte bleibt in Kraft.".into()));
+        }
+    }
+
     // behaviour: Isolation Forest over the last hour of the access log
     let mut forest_rep = json!(null);
     if cfg.forest.enabled && !cfg.access_log.is_empty() {

@@ -266,6 +266,7 @@ impl Engine {
         let events = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/events.log", cfg.log_dir)).ok();
         let t = now();
         let (cfg_allow, cfg_deny, cfg_obs) = (cfg.allow_file.clone(), cfg.deny_file.clone(), cfg.observe_file.clone());
+        let cfg_obs_remote = format!("{}/observe_remote.list", cfg.state_dir);
         let mut e = Engine {
             cloud: cfg.cloud_asns.iter().copied().collect(),
             shared: cfg.shared_asns.iter().copied().collect(),
@@ -276,7 +277,7 @@ impl Engine {
             allow,
             allow_m: crate::manual::ManualList::load(&cfg_allow, t),
             deny_m: crate::manual::ManualList::load(&cfg_deny, t),
-            observe_m: crate::manual::ManualList::load(&cfg_obs, t),
+            observe_m: crate::manual::ManualList::load_many(&[&cfg_obs, &cfg_obs_remote], t),
             suspects: HashMap::new(),
             suspect_nets: HashMap::new(),
             asn,
@@ -451,7 +452,7 @@ impl Engine {
     pub fn reload_manual(&mut self, t: u64) {
         self.allow_m = crate::manual::ManualList::load(&self.cfg.allow_file, t);
         self.deny_m = crate::manual::ManualList::load(&self.cfg.deny_file, t);
-        self.observe_m = crate::manual::ManualList::load(&self.cfg.observe_file, t);
+        self.observe_m = crate::manual::ManualList::load_many(&[&self.cfg.observe_file, &format!("{}/observe_remote.list", self.cfg.state_dir)], t);
     }
     pub fn manual_next_expiry(&self) -> u64 {
         [self.allow_m.next_expiry, self.deny_m.next_expiry, self.observe_m.next_expiry].into_iter().filter(|&x| x > 0).min().unwrap_or(0)
