@@ -49,6 +49,25 @@ The interceptor is not a lab project. Our own websites have been fending off the
 October 2026, a browser-consistency checker since early December, honeypots, decoys and a probe trap since then. The
 interceptor bundles that experience into one standalone gate in front of the server, and we keep building it.
 
+### What our own sites kept out
+
+Two weeks of real traffic (12–26 Dec 2026, one site, its edge proxy and its application server), before the standalone gate:
+
+| | |
+|---|---:|
+| requests at the edge | **12.4 million** |
+| answered with 403 / 429 / 410 / 503 (blocked or slowed down) | **2.04 million** (about one in six) |
+| distinct addresses blocked at the application server | **726,938** |
+| challenge pages shown to suspicious "browsers" since 7 Dec | **1,316,458** to **427,276** addresses |
+| … of those actually solved | **35,286** (2.7 %), the rest were machines |
+| networks dropped at the firewall (countries the site does not serve) | 14,226 IPv4 + 4,194 IPv6 |
+| rate-limit pauses since 1 Nov | 12,900 |
+| disguised Chrome without browser headers caught since 16 Nov | 654,608 |
+
+Of the blocked requests at the application server, **1.29 million came from clients disguised as normal browsers**. Only
+0.44 million said honestly that they were a bot or a script. Hiding is the norm. That is why the interceptor does not
+trust names, only networks, headers and behaviour.
+
 One real day as an example (26 Dec 2026, one of our sites, replayed through the gate):
 
 | | requests | addresses |
@@ -263,6 +282,11 @@ Unsere eigenen Webseiten wehren viele dieser Angriffe schon seit Monaten erfolgr
 Browser-Prüfung, Köder und Probier-Falle seit Dezember. Der Interceptor fasst diese Erfahrung in einem eigenständigen Baustein vor dem
 Server zusammen, und wir bauen ihn weiter. An einem echten Tag (26.12.2026) hätte er von 692.821 Anfragen 104.378 abgewiesen und 18.373 geprüft.
 Alle echten Suchmaschinen und KI-Suchen kamen durch.
+
+**Was unsere Seiten allein schon abgehalten haben** (12.–26.12.2026, eine Seite): von 12,4 Mio. Anfragen wurden 2,04 Mio. abgewiesen
+oder gebremst, also etwa jede sechste. Das waren 726.938 verschiedene Adressen. 1,32 Mio. Prüfseiten gingen an 427.276 verdächtige „Browser“,
+gelöst haben sie nur 35.286 (2,7 %). Der Rest waren Maschinen. 1,29 Mio. der abgewiesenen Anfragen kamen von Programmen,
+die sich als normaler Browser getarnt hatten. Nur 0,44 Mio. gaben ehrlich zu, ein Bot zu sein.
 
 Grundsatz: **Zero Trust.** Lieber klickt ein Mensch einmal, als dass ein einziger dieser Bots durchkommt.
 Anlass ist der Bericht von c't/heise vom 18.12.2026 über KI-Agentenschwärme (https://heise.de/-11537962). Darin werden Agenten so beschrieben:
