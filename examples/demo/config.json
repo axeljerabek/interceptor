@@ -1,0 +1,274 @@
+{
+ "mode": "shadow",
+ "state_dir": "examples/demo/state",
+ "log_dir": "examples/demo/state/log",
+ "run_dir": "examples/demo/state/run",
+ "always_allow": [
+  "127.0.0.0/8"
+ ],
+ "pass_cookie": null,
+ "bots": [
+  {
+   "name": "Telegram-Preview",
+   "ua": "TelegramBot",
+   "asns": [
+    62041,
+    62014,
+    59930,
+    44907,
+    211157
+   ],
+   "soft": true
+  },
+  {
+   "name": "Meta-Preview",
+   "ua": "facebookexternalhit|facebookcatalog",
+   "asns": [
+    32934
+   ],
+   "soft": true
+  },
+  {
+   "name": "X-Preview",
+   "ua": "Twitterbot/",
+   "asns": [
+    13414
+   ],
+   "soft": true
+  },
+  {
+   "name": "LinkedIn-Preview",
+   "ua": "LinkedInBot",
+   "asns": [
+    14413
+   ],
+   "soft": true
+  },
+  {
+   "name": "Google",
+   "ua": "Googlebot|Google-InspectionTool|GoogleOther|Google-Extended|Storebot-Google|AdsBot-Google|Mediapartners-Google|APIs-Google|FeedFetcher-Google|Google-Read-Aloud|Google-Site-Verification|GoogleProducer|Google-CloudVertexBot|Google-Safety|Chrome-Lighthouse|Gemini|NotebookLM|Google-NotebookLM",
+   "lists": [
+    "google-common",
+    "google-special",
+    "google-user",
+    "google-user-google"
+   ],
+   "cidrs": [
+    "2001:4860::/32"
+   ]
+  },
+  {
+   "name": "Bing",
+   "ua": "bingbot|BingPreview|msnbot|adidxbot|MicrosoftPreview",
+   "lists": [
+    "bing"
+   ]
+  },
+  {
+   "name": "OpenAI",
+   "ua": "GPTBot|OAI-SearchBot|ChatGPT-User|ChatGPT Agent",
+   "lists": [
+    "openai-gptbot",
+    "openai-search",
+    "openai-user"
+   ]
+  },
+  {
+   "name": "Anthropic",
+   "ua": "ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai",
+   "lists": [
+    "anthropic"
+   ]
+  },
+  {
+   "name": "Perplexity",
+   "ua": "PerplexityBot|Perplexity-User",
+   "lists": [
+    "perplexity-bot",
+    "perplexity-user"
+   ]
+  },
+  {
+   "name": "Apple",
+   "ua": "Applebot",
+   "lists": [
+    "apple"
+   ]
+  },
+  {
+   "name": "DuckDuckGo",
+   "ua": "DuckDuckBot|DuckAssistBot",
+   "lists": [
+    "duckduckgo"
+   ]
+  },
+  {
+   "name": "Mistral",
+   "ua": "MistralAI-User",
+   "lists": [
+    "mistral"
+   ]
+  },
+  {
+   "name": "Yandex",
+   "ua": "YandexBot|YandexImages|YandexMobileBot",
+   "asns": [
+    13238
+   ]
+  },
+  {
+   "name": "Meta",
+   "ua": "meta-webindexer",
+   "asns": [
+    32934
+   ]
+  }
+ ],
+ "lists": {
+  "google-common": "https://developers.google.com/static/crawling/ipranges/common-crawlers.json",
+  "google-special": "https://developers.google.com/static/crawling/ipranges/special-crawlers.json",
+  "google-user": "https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers.json",
+  "google-user-google": "https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers-google.json",
+  "bing": "https://www.bing.com/toolbox/bingbot.json",
+  "openai-gptbot": "https://openai.com/gptbot.json",
+  "openai-search": "https://openai.com/searchbot.json",
+  "openai-user": "https://openai.com/chatgpt-user.json",
+  "anthropic": "https://claude.com/crawling/bots.json",
+  "perplexity-bot": "https://www.perplexity.ai/perplexitybot.json",
+  "perplexity-user": "https://www.perplexity.ai/perplexity-user.json",
+  "apple": "https://search.developer.apple.com/applebot.json",
+  "duckduckgo": "https://duckduckgo.com/duckduckbot.json",
+  "mistral": "https://mistral.ai/mistralai-user-ips.json"
+ },
+ "preview_ua": "WhatsApp|Slackbot|Slack-ImgProxy|Discordbot|SkypeUriPreview|Iframely|Mastodon|Bluesky|Cardyb|redditbot|Pinterestbot|vkShare|Embedly|Signal|Threema|Viber",
+ "generic_bot_ua": "[a-z]bot/|bot;|\\+https?://|crawler|spider|scraper|slurp|indexer|archiver|headless|^Mozilla/5\\.0$|^-$",
+ "script_ua": "^(curl|wget|python|aiohttp|httpx|go-http-client|go |node|undici|axios|got |java/|okhttp|apache-httpclient|libwww|lwp|ruby|php/|guzzle|rest-client|postman|insomnia|httpie|scrapy|colly|reqwest|hyper|dart|deno|bun/|mechanize|winhttp|powershell|ktor|fasthttp|http\\.rb|feedparser|nutch|heritrix|zgrab|masscan|nmap|nuclei|httpx)|HeadlessChrome|PhantomJS|Puppeteer|Playwright|Selenium|webdriver|Cypress|claude-code|claude-cli|ClaudeCode|Cursor/|Windsurf|aider|Codex|copilot|Firecrawl|Jina|crawl4ai|browserless|scrapingbee|zenrows|apify|brightdata|Diffbot|electron/",
+ "deny_ua": "Grok|xAI|meta-externalagent|meta-externalfetcher|Bytespider|PetalBot|Amazonbot|CCBot|ImagesiftBot|Omgili|Timpibot|cohere-ai|AI2Bot|YouBot|Kangaroo|DataForSeoBot|SemrushBot|AhrefsBot|MJ12bot|DotBot|BLEXBot|serpstatbot|Barkrowler|Reflectionbot|PanguBot|Sogou|Baiduspider|HatchFeed",
+ "probe_re": "^/(?:.*/)?(?:\\.env(?:\\.[\\w-]+)?$|\\.git(?:/|$)|\\.svn(?:/|$)|\\.hg(?:/|$)|\\.DS_Store$|\\.aws/|\\.ssh/|id_rsa|docker-compose\\.ya?ml$|wp-config\\.php|phpinfo\\.php$|wp-login\\.php$|xmlrpc\\.php$|wp-admin(?:/|$)|wp-includes/|\\.sql(?:\\.gz)?$|\\.bak$|phpmyadmin|adminer\\.php$|vendor/phpunit|cgi-bin/|boaform|HNAP1|actuator(?:/|$)|server-status$|\\.vscode/|\\.idea/|credentials\\.json$|secrets?\\.(?:json|ya?ml)$)|^/(?:config\\.(?:js|json|ya?ml)|env(?:-config)?\\.(?:js|json)|runtime-config\\.(?:js|json)|settings\\.json|appsettings(?:\\.\\w+)?\\.json|firebase(?:-config)?\\.(?:js|json)|asset-manifest\\.json|swagger(?:\\.json|-ui.*|/.*)|openapi\\.(?:json|ya?ml)|v[23]/api-docs.*|api-docs(?:/.*)?)$",
+ "trap_re": "^/trap-path-not-linked-for-humans/",
+ "open_paths_re": "^/(?:robots\\.txt$|favicon\\.ico$|\\.well-known/|api/)",
+ "no_challenge_re": "^/(?:challenge\\.html|login|register)",
+ "asset_re": "\\.(?:css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|mp4|webm|webmanifest|json|gpx|pdf)$|_tile\\.php$|^/assets/",
+ "cloud_asns": [
+  14618,
+  16509,
+  8987,
+  396982,
+  8075,
+  31898,
+  14061,
+  24940,
+  213230,
+  16276,
+  35540,
+  20473,
+  63949,
+  45102,
+  37963,
+  134963,
+  36351,
+  51167,
+  12876,
+  202053,
+  132203,
+  136907,
+  45090,
+  55990,
+  212238,
+  60068,
+  9009,
+  30058,
+  4229,
+  18779,
+  55286,
+  7979,
+  11798,
+  401152,
+  136787,
+  207137,
+  141039,
+  147049,
+  25369,
+  62240,
+  49981,
+  27411,
+  393886,
+  394380,
+  28753,
+  60781,
+  23352,
+  29119,
+  202656,
+  218785,
+  36352,
+  36231,
+  40676,
+  28333,
+  26548,
+  43444,
+  35830,
+  25198,
+  197540,
+  8560,
+  202293,
+  138362,
+  52465,
+  53667,
+  46844,
+  8100
+ ],
+ "asn_csv": "/var/lib/ai-interceptor/asn.csv",
+ "asn_csv_url": "https://download.db-ip.com/free/dbip-asn-lite-{YYYY-MM}.csv.gz",
+ "header_checks": true,
+ "limits": {
+  "nav_10s": 15,
+  "nav_60s": 60,
+  "pass_factor": 4,
+  "no_asset_navs": 12,
+  "chal_ban": 6,
+  "ban_secs": 3600,
+  "ban_max_secs": 2592000,
+  "kernel_strikes": 2,
+  "preview_60s": 20
+ },
+ "swarm": {
+  "window_secs": 300,
+  "min_nets": 12,
+  "min_navs": 40,
+  "max_pass_share": 0.15,
+  "max_asset_share": 0.25,
+  "flag_secs": 3600
+ },
+ "brake": {
+  "floor_per_min": 120,
+  "factors": [
+   3,
+   5,
+   8
+  ],
+  "hold_min": 10
+ },
+ "alert": {
+  "mail_to": "",
+  "mail_from": "",
+  "min_interval_min": 30,
+  "report_url": "",
+  "report_token_file": "",
+  "report_resolve": ""
+ },
+ "access_log": "/var/log/apache2/access.log",
+ "kernel_ports": "80,443",
+ "err_storm": 40,
+ "hot_asn_ips": 15,
+ "allow_dns": [],
+ "shared_asns": [
+  13335,
+  54113,
+  36183,
+  20940,
+  16625,
+  714,
+  6185,
+  394192
+ ]
+}

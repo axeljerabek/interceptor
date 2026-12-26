@@ -163,6 +163,19 @@ and paths that must never show a challenge (`no_challenge_re`: embedded widgets,
 No external Rust crates except `serde`, `serde_json` and `regex`. SHA-256/HMAC are implemented in `src/crypto.rs`.
 The binary is statically linked (musl) and runs on any x86_64 Linux.
 
+## Try it in two minutes
+
+No web server needed. Fetch the published crawler networks and replay a small sample log in shadow mode:
+
+```sh
+git clone https://github.com/axeljerabek/interceptor && cd interceptor
+./examples/demo/run.sh
+```
+
+The sample has people loading pages with images, a real Googlebot, a fake one, a scanner, scripts, a headless browser and a swarm.
+Then run it against your own log: `AII_CONFIG=examples/demo/config.json ./target/release/ai-interceptor replay /var/log/apache2/access.log`.
+Nothing is blocked, it only tells you what it would have done.
+
 ## Install
 
 Requirements: Linux, Apache 2.4 with `mod_rewrite` and `mod_headers`, `ipset`, `iptables`, `curl`, `gzip`.
@@ -257,6 +270,15 @@ All fields are optional; see [`config/example.json`](config/example.json).
 - [ ] packaging for RPM/Alpine, aarch64 builds
 
 ## Contributing
+
+**We run this every day and it works for us. To keep it going, we are looking for co-maintainers:**
+
+- **nginx and Caddy** – a front-end beside Apache (`auth_request`/njs, Caddy module or forward_auth). The biggest lever.
+- **Packaging** – RPM, Alpine, aarch64/ARM builds, a container image.
+- **Local challenge** – a small proof-of-work page so nobody needs a third-party CAPTCHA.
+- **Your logs** – run `replay` on your own access log and report what looks wrong. False positives are the most valuable bug reports.
+
+Pick a box from the roadmap above, open an issue saying you are on it, and we will help you get started.
 
 Contributions are very welcome, especially new detections, front-ends, lists and real-world false-positive reports.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md), please not as a public issue.

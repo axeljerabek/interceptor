@@ -2,3 +2,4 @@
 /dist
 config/*.json
 !config/example.json
+examples/demo/state/
