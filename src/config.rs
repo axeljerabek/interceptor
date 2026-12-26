@@ -168,6 +168,10 @@ pub struct Config {
     /// hosting/cloud ASNs: browsers from there must hold a pass
     #[serde(default)]
     pub cloud_asns: Vec<u32>,
+    /// shared egress networks (iCloud Private Relay, CDNs, corporate proxies): requests can be denied,
+    /// but addresses there are never banned – one ban would hit many people
+    #[serde(default)]
+    pub shared_asns: Vec<u32>,
     /// ASN CSV (start,end,asn,name)
     #[serde(default)]
     pub asn_csv: String,

@@ -189,6 +189,7 @@ All fields are optional; see [`config/example.json`](config/example.json).
 | `no_challenge_re` | never show the challenge here (embeds, tiles, login, the challenge itself) |
 | `asset_re` | static assets (used for "pages without assets" and swarm detection) |
 | `cloud_asns` | hosting/cloud ASNs: browsers from there need a pass |
+| `shared_asns` | shared egress (iCloud Private Relay, CDNs, corporate proxies): requests may be denied, addresses are never banned |
 | `asn_csv`, `asn_csv_url` | ASN table and its download URL (`{YYYY-MM}` is replaced) |
 | `header_checks` | browser consistency checks on/off |
 | `limits` | `nav_10s`, `nav_60s`, `pass_factor`, `no_asset_navs`, `chal_ban`, `ban_secs`, `ban_max_secs`, `kernel_strikes`, `preview_60s` |

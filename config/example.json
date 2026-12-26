@@ -122,7 +122,7 @@
   },
   {
    "name": "Meta",
-   "ua": "meta-webindexer|HatchFeed",
+   "ua": "meta-webindexer",
    "asns": [
     32934
    ]
@@ -147,7 +147,7 @@
  "preview_ua": "WhatsApp|Slackbot|Slack-ImgProxy|Discordbot|SkypeUriPreview|Iframely|Mastodon|Bluesky|Cardyb|redditbot|Pinterestbot|vkShare|Embedly|Signal|Threema|Viber",
  "generic_bot_ua": "[a-z]bot/|bot;|\\+https?://|crawler|spider|scraper|slurp|indexer|archiver|headless|^Mozilla/5\\.0$|^-$",
  "script_ua": "^(curl|wget|python|aiohttp|httpx|go-http-client|go |node|undici|axios|got |java/|okhttp|apache-httpclient|libwww|lwp|ruby|php/|guzzle|rest-client|postman|insomnia|httpie|scrapy|colly|reqwest|hyper|dart|deno|bun/|mechanize|winhttp|powershell|ktor|fasthttp|http\\.rb|feedparser|nutch|heritrix|zgrab|masscan|nmap|nuclei|httpx)|HeadlessChrome|PhantomJS|Puppeteer|Playwright|Selenium|webdriver|Cypress|claude-code|claude-cli|ClaudeCode|Cursor/|Windsurf|aider|Codex|copilot|Firecrawl|Jina|crawl4ai|browserless|scrapingbee|zenrows|apify|brightdata|Diffbot|electron/",
- "deny_ua": "Grok|xAI|meta-externalagent|meta-externalfetcher|Bytespider|PetalBot|Amazonbot|CCBot|ImagesiftBot|Omgili|Timpibot|cohere-ai|AI2Bot|YouBot|Kangaroo|DataForSeoBot|SemrushBot|AhrefsBot|MJ12bot|DotBot|BLEXBot|serpstatbot|Barkrowler|Reflectionbot|PanguBot|Sogou|Baiduspider",
+ "deny_ua": "Grok|xAI|meta-externalagent|meta-externalfetcher|Bytespider|PetalBot|Amazonbot|CCBot|ImagesiftBot|Omgili|Timpibot|cohere-ai|AI2Bot|YouBot|Kangaroo|DataForSeoBot|SemrushBot|AhrefsBot|MJ12bot|DotBot|BLEXBot|serpstatbot|Barkrowler|Reflectionbot|PanguBot|Sogou|Baiduspider|HatchFeed",
  "probe_re": "^/(?:.*/)?(?:\\.env(?:\\.[\\w-]+)?$|\\.git(?:/|$)|\\.svn(?:/|$)|\\.hg(?:/|$)|\\.DS_Store$|\\.aws/|\\.ssh/|id_rsa|docker-compose\\.ya?ml$|wp-config\\.php|phpinfo\\.php$|wp-login\\.php$|xmlrpc\\.php$|wp-admin(?:/|$)|wp-includes/|\\.sql(?:\\.gz)?$|\\.bak$|phpmyadmin|adminer\\.php$|vendor/phpunit|cgi-bin/|boaform|HNAP1|actuator(?:/|$)|server-status$|\\.vscode/|\\.idea/|credentials\\.json$|secrets?\\.(?:json|ya?ml)$)|^/(?:config\\.(?:js|json|ya?ml)|env(?:-config)?\\.(?:js|json)|runtime-config\\.(?:js|json)|settings\\.json|appsettings(?:\\.\\w+)?\\.json|firebase(?:-config)?\\.(?:js|json)|asset-manifest\\.json|swagger(?:\\.json|-ui.*|/.*)|openapi\\.(?:json|ya?ml)|v[23]/api-docs.*|api-docs(?:/.*)?)$",
  "trap_re": "^/trap-path-not-linked-for-humans/",
  "open_paths_re": "^/(?:robots\\.txt$|favicon\\.ico$|\\.well-known/|api/)",
@@ -264,5 +264,15 @@
  "kernel_ports": "80,443",
  "err_storm": 40,
  "hot_asn_ips": 15,
- "allow_dns": []
+ "allow_dns": [],
+ "shared_asns": [
+  13335,
+  54113,
+  36183,
+  20940,
+  16625,
+  714,
+  6185,
+  394192
+ ]
 }

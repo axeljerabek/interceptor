@@ -151,6 +151,8 @@ pub struct Engine {
     rx: Rx,
     allow: NetSet,
     cloud: HashSet<u32>,
+    shared: HashSet<u32>,
+    no_strike: bool,
     pub asn: Option<AsnTable>,
     pass_key: Vec<u8>,
     visitors: HashMap<u128, Visitor>,
@@ -258,6 +260,8 @@ impl Engine {
         let t = now();
         let mut e = Engine {
             cloud: cfg.cloud_asns.iter().copied().collect(),
+            shared: cfg.shared_asns.iter().copied().collect(),
+            no_strike: false,
             baseline: cfg.brake.floor_per_min,
             cfg,
             rx: rxs,
@@ -372,6 +376,9 @@ impl Engine {
 
     /// Records a strike: ban grows with every strike; from `kernel_strikes` on it also goes to the firewall.
     pub fn strike(&mut self, ip: &IpAddr, reason: &str, weight: u32, t: u64) {
+        if self.no_strike {
+            return;
+        }
         let key = ip_key(ip);
         let s = self.strikes.entry(key).or_insert((0, t));
         if t - s.1 > 30 * 86400 {
@@ -498,6 +505,7 @@ impl Engine {
         let asset = m(&self.rx.asset, path);
         let nav = !asset && (r.method == "GET" || r.method == "HEAD") && (r.sec_fetch_mode.is_empty() || r.sec_fetch_mode == "navigate");
         let asn = self.asn.as_ref().map(|a| a.lookup(&ip)).unwrap_or(0);
+        self.no_strike = asn != 0 && self.shared.contains(&asn);
 
         // 1. active ban
         if let Some(b) = self.bans.get(&key) {
