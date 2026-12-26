@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">So arbeitet der Interceptor</title>
+  <desc id="d">Links die Besucher, in der Mitte der Interceptor. Menschen und geprüfte Crawler erreichen die Website, verdächtige Browser bekommen eine kurze Prüfung, KI-Agenten, Skripte, falsche Bots, Schwärme und Abtaster werden gesperrt, Wiederholungstäter in der Firewall.</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f8a4c"/></marker>
+    <marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b7791f"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c53030"/></marker>
+    <marker id="an" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker>
+    <linearGradient id="gate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a202c"/><stop offset="1" stop-color="#2d3748"/></linearGradient>
+  </defs>
+
+  <rect width="1200" height="640" rx="18" fill="#ffffff"/>
+  <text x="600" y="48" text-anchor="middle" font-size="28" font-weight="700" fill="#1a202c">Nur bekannte Maschinen kommen rein.</text>
+  <text x="600" y="78" text-anchor="middle" font-size="16" fill="#4a5568">Jede Anfrage wird geprüft, bevor dein Server sie sieht. Rund 5 µs je Anfrage.</text>
+
+  <!-- column labels -->
+  <text x="150" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#4a5568" letter-spacing="1.5">WER KLOPFT</text>
+  <text x="600" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#4a5568" letter-spacing="1.5">DER INTERCEPTOR</text>
+  <text x="1030" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#4a5568" letter-spacing="1.5">WAS PASSIERT</text>
+
+  <!-- visitors -->
+  <g font-size="15" fill="#1a202c">
+    <g transform="translate(30,140)">
+      <rect width="240" height="56" rx="12" fill="#e6f4ea" stroke="#1f8a4c" stroke-width="1.5"/>
+      <circle cx="30" cy="28" r="15" fill="#1f8a4c"/><circle cx="30" cy="23" r="5" fill="#fff"/><path d="M20 37 q10 -10 20 0" fill="#fff"/>
+      <text x="56" y="24" font-weight="700">Ein Mensch</text><text x="56" y="43" font-size="13" fill="#2f4f3a">echter Browser, lädt Bilder</text>
+    </g>
+    <g transform="translate(30,206)">
+      <rect width="240" height="56" rx="12" fill="#e6f4ea" stroke="#1f8a4c" stroke-width="1.5"/>
+      <rect x="16" y="14" width="28" height="28" rx="6" fill="#1f8a4c"/><path d="M23 28 l5 5 l10 -11" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <text x="56" y="24" font-weight="700">Googlebot, GPTBot …</text><text x="56" y="43" font-size="13" fill="#2f4f3a">aus ihren eigenen Netzen</text>
+    </g>
+    <g transform="translate(30,272)">
+      <rect width="240" height="56" rx="12" fill="#fdf3e1" stroke="#b7791f" stroke-width="1.5"/>
+      <rect x="16" y="14" width="28" height="28" rx="6" fill="#b7791f"/><text x="30" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">?</text>
+      <text x="56" y="24" font-weight="700">Browser aus der Cloud</text><text x="56" y="43" font-size="13" fill="#6b4a12">oder Angaben passen nicht</text>
+    </g>
+    <g transform="translate(30,338)">
+      <rect width="240" height="56" rx="12" fill="#fdecec" stroke="#c53030" stroke-width="1.5"/>
+      <rect x="16" y="14" width="28" height="28" rx="6" fill="#c53030"/><text x="30" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">AI</text>
+      <text x="56" y="24" font-weight="700">KI-Agent, Vibe-Coder</text><text x="56" y="43" font-size="13" fill="#742a2a">Skripte, Headless, Bots</text>
+    </g>
+    <g transform="translate(30,404)">
+      <rect width="240" height="56" rx="12" fill="#fdecec" stroke="#c53030" stroke-width="1.5"/>
+      <rect x="16" y="14" width="28" height="28" rx="6" fill="#c53030"/><text x="30" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">G?</text>
+      <text x="56" y="24" font-weight="700">„Ich bin Googlebot“</text><text x="56" y="43" font-size="13" fill="#742a2a">kommt aber nicht von Google</text>
+    </g>
+    <g transform="translate(30,470)">
+      <rect width="240" height="56" rx="12" fill="#fdecec" stroke="#c53030" stroke-width="1.5"/>
+      <g fill="#c53030"><circle cx="22" cy="20" r="5"/><circle cx="36" cy="18" r="5"/><circle cx="29" cy="31" r="5"/><circle cx="18" cy="38" r="5"/><circle cx="40" cy="36" r="5"/></g>
+      <text x="56" y="24" font-weight="700">Schwarm</text><text x="56" y="43" font-size="13" fill="#742a2a">ein Werkzeug, viele Adressen</text>
+    </g>
+    <g transform="translate(30,536)">
+      <rect width="240" height="56" rx="12" fill="#fdecec" stroke="#c53030" stroke-width="1.5"/>
+      <circle cx="28" cy="26" r="9" fill="none" stroke="#c53030" stroke-width="3.5"/><path d="M35 33 l8 8" stroke="#c53030" stroke-width="4" stroke-linecap="round"/>
+      <text x="56" y="24" font-weight="700">Abtaster</text><text x="56" y="43" font-size="13" fill="#742a2a">/.env  /.git  wp-login …</text>
+    </g>
+  </g>
+
+  <!-- arrows into gate -->
+  <g stroke-width="2" fill="none" marker-end="url(#an)" stroke="#4a5568" opacity="0.55">
+    <path d="M272 168 C 340 168, 360 250, 418 300"/>
+    <path d="M272 234 C 340 234, 360 280, 418 315"/>
+    <path d="M272 300 C 340 300, 370 330, 418 330"/>
+    <path d="M272 366 C 340 366, 370 350, 418 345"/>
+    <path d="M272 432 C 340 432, 360 380, 418 360"/>
+    <path d="M272 498 C 340 498, 360 400, 418 375"/>
+    <path d="M272 564 C 340 564, 360 420, 418 390"/>
+  </g>
+
+  <!-- gate -->
+  <g transform="translate(420,150)">
+    <rect width="360" height="440" rx="20" fill="url(#gate)"/>
+    <text x="180" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">interceptor</text>
+    <text x="180" y="62" text-anchor="middle" font-size="13" fill="#cbd5e0">Zero Trust: im Zweifel prüfen</text>
+    <g font-size="14" fill="#e2e8f0">
+      <g transform="translate(24,88)"><rect width="312" height="40" rx="9" fill="#ffffff" fill-opacity="0.08"/><text x="14" y="25"><tspan font-weight="700" fill="#fff">1  Gästeliste</tspan>  Crawler aus eigenem Netz?</text></g>
+      <g transform="translate(24,136)"><rect width="312" height="40" rx="9" fill="#ffffff" fill-opacity="0.08"/><text x="14" y="25"><tspan font-weight="700" fill="#fff">2  Name</tspan>  Skript, Agent, unbekannter Bot?</text></g>
+      <g transform="translate(24,184)"><rect width="312" height="40" rx="9" fill="#ffffff" fill-opacity="0.08"/><text x="14" y="25"><tspan font-weight="700" fill="#fff">3  Köder</tspan>  sucht nach Geheimnissen?</text></g>
+      <g transform="translate(24,232)"><rect width="312" height="40" rx="9" fill="#ffffff" fill-opacity="0.08"/><text x="14" y="25"><tspan font-weight="700" fill="#fff">4  Browser-Prüfung</tspan>  Angaben, TLS, Netz</text></g>
+      <g transform="translate(24,280)"><rect width="312" height="40" rx="9" fill="#ffffff" fill-opacity="0.08"/><text x="14" y="25"><tspan font-weight="700" fill="#fff">5  Verhalten</tspan>  Tempo, ohne Bilder, Schwärme</text></g>
+      <g transform="translate(24,328)"><rect width="312" height="40" rx="9" fill="#ffffff" fill-opacity="0.08"/><text x="14" y="25"><tspan font-weight="700" fill="#fff">6  Notbremse</tspan>  plötzlicher Ansturm?</text></g>
+    </g>
+    <g transform="translate(24,384)">
+      <rect width="312" height="40" rx="9" fill="#f6e05e"/>
+      <circle cx="24" cy="20" r="9" fill="none" stroke="#1a202c" stroke-width="2.5"/><path d="M24 14 v6 l4 3" stroke="#1a202c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <text x="44" y="25" font-size="14" font-weight="700" fill="#1a202c">Wächter prüft alle 2 Minuten</text>
+    </g>
+  </g>
+
+  <!-- outcomes -->
+  <g stroke-width="3" fill="none">
+    <path d="M782 230 C 840 230, 860 200, 905 200" stroke="#1f8a4c" marker-end="url(#ag)"/>
+    <path d="M782 330 C 840 330, 860 320, 905 320" stroke="#b7791f" marker-end="url(#ay)"/>
+    <path d="M782 430 C 840 430, 860 440, 905 440" stroke="#c53030" marker-end="url(#ar)"/>
+  </g>
+  <g font-size="15" fill="#1a202c">
+    <g transform="translate(910,150)">
+      <rect width="260" height="96" rx="14" fill="#e6f4ea" stroke="#1f8a4c" stroke-width="2"/>
+      <text x="20" y="34" font-size="18" font-weight="700" fill="#1f5f37">✓ Deine Website</text>
+      <text x="20" y="60" font-size="13" fill="#2f4f3a">Menschen und ehrliche Crawler,</text>
+      <text x="20" y="78" font-size="13" fill="#2f4f3a">ohne Verzögerung</text>
+    </g>
+    <g transform="translate(910,272)">
+      <rect width="260" height="96" rx="14" fill="#fdf3e1" stroke="#b7791f" stroke-width="2"/>
+      <text x="20" y="34" font-size="18" font-weight="700" fill="#7b4f12">? Kurze Prüfung</text>
+      <text x="20" y="60" font-size="13" fill="#6b4a12">Menschen klicken einmal und</text>
+      <text x="20" y="78" font-size="13" fill="#6b4a12">haben tagelang Ruhe</text>
+    </g>
+    <g transform="translate(910,394)">
+      <rect width="260" height="96" rx="14" fill="#fdecec" stroke="#c53030" stroke-width="2"/>
+      <text x="20" y="34" font-size="18" font-weight="700" fill="#8b2222">✕ Gesperrt</text>
+      <text x="20" y="60" font-size="13" fill="#742a2a">jede Sperre doppelt so lang:</text>
+      <text x="20" y="78" font-size="13" fill="#742a2a">1 h · 2 h · 4 h … bis 30 Tage</text>
+    </g>
+    <g transform="translate(910,506)">
+      <rect width="260" height="84" rx="14" fill="#1a202c"/>
+      <path d="M22 22 h36 v8 h-36 z M22 34 h36 v8 h-36 z M22 46 h36 v8 h-36 z" fill="#c53030"/>
+      <text x="72" y="36" font-size="15" font-weight="700" fill="#fff">Firewall</text>
+      <text x="72" y="58" font-size="13" fill="#cbd5e0">Wiederholungstäter erreichen</text>
+      <text x="72" y="74" font-size="13" fill="#cbd5e0">den Webserver nie wieder</text>
+    </g>
+    <path d="M1040 492 v10" stroke="#c53030" stroke-width="3" marker-end="url(#ar)"/>
+  </g>
+</svg>

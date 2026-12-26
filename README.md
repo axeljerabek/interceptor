@@ -9,6 +9,8 @@ Everything else has to prove it is a human, or it stays outside.
 
 ![How the interceptor works: people and verified crawlers get in, suspicious browsers get a short challenge, AI agents, fake bots, swarms and scanners are blocked](docs/how-it-works.svg)
 
+> 🌐 **Project page:** [natureahead.com/en/interceptor](https://natureahead.com/en/interceptor) · [Deutsch](https://natureahead.com/interceptor)
+>
 > 🇩🇪 [Kurz auf Deutsch](#auf-deutsch) · 🧭 [Why this exists](#why-this-exists) · 🛡️ [Proven in daily use](#proven-in-daily-use) · 🚪 [How it works](#how-it-works-in-plain-words) · ⚙️ [Install](#install) · 🤝 [Contributing](#contributing)
 
 ---
@@ -262,6 +264,10 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.m
 ---
 
 ## Auf Deutsch
+
+![So arbeitet der Interceptor](docs/how-it-works-de.svg)
+
+Projektseite: **[natureahead.com/interceptor](https://natureahead.com/interceptor)**
 
 **Stoppt bösartige KI, bevor sie deinen Server erreicht, ihn abtastet und daraus einen Angriff baut.**
 
