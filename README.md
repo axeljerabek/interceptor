@@ -9,7 +9,7 @@ Everything else has to prove it is a human, or it stays outside.
 
 ![How the interceptor works: people and verified crawlers get in, suspicious browsers get a short challenge, AI agents, fake bots, swarms and scanners are blocked](docs/how-it-works.svg)
 
-> 🇩🇪 [Kurz auf Deutsch](#auf-deutsch) · 🧭 [Why this exists](#why-this-exists) · 🚪 [How it works](#how-it-works-in-plain-words) · ⚙️ [Install](#install) · 🤝 [Contributing](#contributing)
+> 🇩🇪 [Kurz auf Deutsch](#auf-deutsch) · 🧭 [Why this exists](#why-this-exists) · 🛡️ [Proven in daily use](#proven-in-daily-use) · 🚪 [How it works](#how-it-works-in-plain-words) · ⚙️ [Install](#install) · 🤝 [Contributing](#contributing)
 
 ---
 
@@ -42,6 +42,24 @@ Website owners see the everyday version of this:
 - **Challenge farms.** Services that solve CAPTCHAs for about 2 dollars per thousand.
 
 The interceptor is built against exactly these patterns, and it is built to react **by itself**, day and night.
+
+## Proven in daily use
+
+The interceptor is not a lab project. Our own websites have been fending off these attacks successfully for months: rate limits since
+October 2026, a browser-consistency checker since early December, honeypots, decoys and a probe trap since then. The
+interceptor bundles that experience into one standalone gate in front of the server, and we keep building it.
+
+One real day as an example (26 Dec 2026, one of our sites, replayed through the gate):
+
+| | requests | addresses |
+|---|---:|---:|
+| let in (people, verified crawlers, own app) | 570,070 | 28,365 |
+| challenge | 18,373 | 7,880 |
+| denied | 104,378 | 17,008 |
+
+Among those denied: AI agents arriving through other companies' networks, fake crawlers, headless browsers, HTTP scripts,
+SEO scrapers, a distributed swarm fetching one page each from dozens of networks, and the usual `/.env` and `wp-admin` probes.
+All verified search engines and AI search crawlers got through. The whole day took about 3 seconds of CPU.
 
 ## How it works, in plain words
 
@@ -240,6 +258,11 @@ Abgreifer und Bot-Schwärme draußen. Ein kleines Programm prüft **jede einzeln
 - **Lügen und Einbruchsversuche** verlängern die Sperre jedes Mal. Ab dem zweiten Mal sperrt die Firewall des Servers direkt.
 - **Notbremse:** Bei einem Ansturm schließt sich die Tür stufenweise und öffnet sich danach von selbst wieder.
 - **Ein Wächter** schaut alle zwei Minuten nach dem Rechten, repariert, sperrt nach und schickt bei Großlagen eine Mail.
+
+Unsere eigenen Webseiten wehren viele dieser Angriffe schon seit Monaten erfolgreich ab: Tempo-Bremse seit Oktober 2026,
+Browser-Prüfung, Köder und Probier-Falle seit Dezember. Der Interceptor fasst diese Erfahrung in einem eigenständigen Baustein vor dem
+Server zusammen, und wir bauen ihn weiter. An einem echten Tag (26.12.2026) hätte er von 692.821 Anfragen 104.378 abgewiesen und 18.373 geprüft.
+Alle echten Suchmaschinen und KI-Suchen kamen durch.
 
 Grundsatz: **Zero Trust.** Lieber klickt ein Mensch einmal, als dass ein einziger dieser Bots durchkommt.
 Anlass ist der Bericht von c't/heise vom 18.12.2026 über KI-Agentenschwärme (https://heise.de/-11537962). Darin werden Agenten so beschrieben:
