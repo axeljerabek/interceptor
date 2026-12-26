@@ -1,0 +1,212 @@
+//! Configuration (JSON, default /etc/ai-interceptor/config.json). Every field has a safe default.
+
+use serde::{Deserialize, Serialize};
+
+fn d_state() -> String { "/var/lib/ai-interceptor".into() }
+fn d_log() -> String { "/var/log/ai-interceptor".into() }
+fn d_run() -> String { "/run/ai-interceptor".into() }
+fn d_mode() -> String { "shadow".into() }
+fn d_true() -> bool { true }
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Bot {
+    pub name: String,
+    /// regex on the User-Agent that identifies this operator's crawlers
+    pub ua: String,
+    /// names of entries in `lists` (published IP ranges)
+    #[serde(default)]
+    pub lists: Vec<String>,
+    /// optional: networks by ASN (for operators that publish their AS instead of a list)
+    #[serde(default)]
+    pub asns: Vec<u32>,
+    /// optional fixed CIDRs
+    #[serde(default)]
+    pub cidrs: Vec<String>,
+    /// soft = link-preview fetchers: outside their networks they are rate limited instead of banned
+    #[serde(default)]
+    pub soft: bool,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct PassCookie {
+    pub name: String,
+    /// file with the HMAC key; cookie format "<unix expiry>.<hex hmac_sha256(expiry, key)>"
+    pub key_file: String,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Limits {
+    /// navigations (page views) per 10 s for one visitor before a challenge
+    pub nav_10s: usize,
+    /// navigations per minute for one visitor before a challenge
+    pub nav_60s: usize,
+    /// a visitor WITH a valid pass may do this many times more
+    pub pass_factor: usize,
+    /// navigations in 5 min without loading a single asset → challenge
+    pub no_asset_navs: usize,
+    /// challenges shown in 10 min without solving → ban
+    pub chal_ban: usize,
+    /// first ban length in seconds; doubles with every strike
+    pub ban_secs: u64,
+    pub ban_max_secs: u64,
+    /// strikes from which a ban is also pushed into the kernel firewall
+    pub kernel_strikes: u32,
+    /// link previews per minute and address
+    pub preview_60s: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits { nav_10s: 15, nav_60s: 60, pass_factor: 4, no_asset_navs: 12, chal_ban: 6, ban_secs: 3600, ban_max_secs: 30 * 86400, kernel_strikes: 2, preview_60s: 20 }
+    }
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Swarm {
+    pub window_secs: u64,
+    /// distinct networks (/24, /48) using one fingerprint inside the window
+    pub min_nets: usize,
+    pub min_navs: usize,
+    /// a fingerprint only counts as swarm if fewer than this share holds a valid pass …
+    pub max_pass_share: f64,
+    /// … and fewer than this share of its requests are assets
+    pub max_asset_share: f64,
+    pub flag_secs: u64,
+}
+
+impl Default for Swarm {
+    fn default() -> Self {
+        Swarm { window_secs: 300, min_nets: 12, min_navs: 40, max_pass_share: 0.15, max_asset_share: 0.25, flag_secs: 3600 }
+    }
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Brake {
+    /// guest page views per minute that are always considered normal
+    pub floor_per_min: f64,
+    /// level 1/2/3 when guest views exceed baseline × factor
+    pub factors: [f64; 3],
+    /// minutes a level holds at least
+    pub hold_min: u64,
+}
+
+impl Default for Brake {
+    fn default() -> Self {
+        Brake { floor_per_min: 120.0, factors: [3.0, 5.0, 8.0], hold_min: 10 }
+    }
+}
+
+#[derive(Deserialize, Serialize, Clone, Default)]
+pub struct Alert {
+    #[serde(default)]
+    pub mail_to: String,
+    #[serde(default)]
+    pub mail_from: String,
+    #[serde(default)]
+    pub min_interval_min: u64,
+    /// optional URL the watcher POSTs its report to (JSON); token header X-AII-Token
+    #[serde(default)]
+    pub report_url: String,
+    #[serde(default)]
+    pub report_token_file: String,
+    #[serde(default)]
+    pub report_resolve: String,
+}
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Config {
+    #[serde(default = "d_state")]
+    pub state_dir: String,
+    #[serde(default = "d_log")]
+    pub log_dir: String,
+    #[serde(default = "d_run")]
+    pub run_dir: String,
+    /// "shadow" = decide and log, but always answer ok · "enforce" = act
+    #[serde(default = "d_mode")]
+    pub mode: String,
+    /// addresses that are never checked (own servers, office, home)
+    #[serde(default)]
+    pub always_allow: Vec<String>,
+    /// host names (e.g. a dynamic-DNS name of the office/home) resolved by the watcher and allowed like always_allow
+    #[serde(default)]
+    pub allow_dns: Vec<String>,
+    #[serde(default)]
+    pub pass_cookie: Option<PassCookie>,
+    /// known crawler operators – a bot claim is only accepted from their networks
+    #[serde(default)]
+    pub bots: Vec<Bot>,
+    /// name → URL of a published range list
+    #[serde(default)]
+    pub lists: std::collections::BTreeMap<String, String>,
+    /// link-preview fetchers (messengers, social networks): allowed on pages, rate limited
+    #[serde(default)]
+    pub preview_ua: String,
+    /// any other bot-like User-Agent (no known operator) → deny
+    #[serde(default)]
+    pub generic_bot_ua: String,
+    /// scripts, HTTP libraries, headless browsers, coding agents → deny
+    #[serde(default)]
+    pub script_ua: String,
+    /// always deny (named agents without published networks, e.g. Grok)
+    #[serde(default)]
+    pub deny_ua: String,
+    /// exploit probes (.env, .git …): ban immediately
+    #[serde(default)]
+    pub probe_re: String,
+    /// honeypot paths that no human reaches: ban immediately
+    #[serde(default)]
+    pub trap_re: String,
+    /// paths where machine clients are expected (own app, public API, MCP, robots.txt): UA rules skipped, bans/limits still apply
+    #[serde(default)]
+    pub open_paths_re: String,
+    /// paths that never get the challenge page (embedded widgets, tiles, login, the challenge itself)
+    #[serde(default)]
+    pub no_challenge_re: String,
+    /// static assets (css/js/images/fonts)
+    #[serde(default)]
+    pub asset_re: String,
+    /// hosting/cloud ASNs: browsers from there must hold a pass
+    #[serde(default)]
+    pub cloud_asns: Vec<u32>,
+    /// ASN CSV (start,end,asn,name)
+    #[serde(default)]
+    pub asn_csv: String,
+    #[serde(default)]
+    pub asn_csv_url: String,
+    /// modern-browser header checks (needs Sec-Fetch / Client Hints passed by Apache)
+    #[serde(default = "d_true")]
+    pub header_checks: bool,
+    #[serde(default)]
+    pub limits: Limits,
+    #[serde(default)]
+    pub swarm: Swarm,
+    #[serde(default)]
+    pub brake: Brake,
+    #[serde(default)]
+    pub alert: Alert,
+    /// Apache access log of the protected site (the watcher reads it for error storms)
+    #[serde(default)]
+    pub access_log: String,
+    /// ipset/iptables: TCP ports a kernel ban applies to
+    #[serde(default = "d_ports")]
+    pub kernel_ports: String,
+    /// watcher: one address with this many 4xx answers in one round (and ≥ 50 % 4xx) gets a strike
+    #[serde(default = "d_err")]
+    pub err_storm: usize,
+    /// watcher: an ASN whose addresses were denied this often (distinct addresses, one round) is treated as cloud for 6 h
+    #[serde(default = "d_hot")]
+    pub hot_asn_ips: usize,
+}
+fn d_ports() -> String { "80,443".into() }
+fn d_err() -> usize { 40 }
+fn d_hot() -> usize { 15 }
+
+impl Config {
+    pub fn load(path: &str) -> Result<Config, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))
+    }
+    pub fn enforce(&self) -> bool {
+        self.mode == "enforce"
+    }
+}

@@ -1,0 +1,7 @@
+[Unit]
+Description=ai-interceptor guard agent (one round)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ai-interceptor watch --quiet
+Nice=10

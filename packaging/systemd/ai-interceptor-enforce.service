@@ -1,0 +1,13 @@
+[Unit]
+Description=ai-interceptor firewall service (hard bans -> ipset/iptables)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ai-interceptor enforce
+Restart=always
+RestartSec=5
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

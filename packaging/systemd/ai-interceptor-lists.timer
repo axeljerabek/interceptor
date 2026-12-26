@@ -1,0 +1,10 @@
+[Unit]
+Description=ai-interceptor list refresh, daily
+
+[Timer]
+OnCalendar=*-*-* 04:17:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

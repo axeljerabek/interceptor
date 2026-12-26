@@ -1,0 +1,10 @@
+[Unit]
+Description=ai-interceptor: refresh published crawler ranges and ASN table
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=aii
+ExecStart=/usr/bin/ai-interceptor lists
+Nice=15
+IOSchedulingClass=idle
