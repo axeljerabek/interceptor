@@ -1,0 +1,4 @@
+# ai-interceptor manual observe list
+# visitors you are watching on purpose: logged like everybody else (events.log, "observe"), but never challenged, slowed or banned
+# one entry per line: 203.0.113.7 · 198.51.100.0/24 · asn:64500 · ua:SomeAgent/\d · optional until=YYYY-MM-DD · # note
+# ai-interceptor observe add ENTRY [until=YYYY-MM-DD] [note]  ·  observe rm ENTRY  ·  observe ls

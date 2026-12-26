@@ -116,6 +116,7 @@ have a human click once than let one bad bot through.**
 |---|---|---|
 | Manual allow list | your addresses, networks, ASNs, user agents (`allow.list`) | **ok**, before every other check |
 | Manual deny list | same format (`deny.list`), optional expiry date | **deny** |
+| Observe list | visitors you watch on purpose (`observe.list`) | **ok**, logged as `observe`, never challenged or banned – they should not notice anything |
 | Active ban | earlier strikes | **deny**; from 2nd strike also dropped in the kernel firewall (ipset) |
 | Crawler claim | `Googlebot`, `GPTBot`, `ClaudeBot` from outside the published ranges | **deny** + strike |
 | Attack in the query | `?id=1' UNION SELECT …`, `EXTRACTVALUE(`, `<script`, `../../`, `${jndi:` | **deny** + double strike |
@@ -128,6 +129,7 @@ have a human click once than let one bad bot through.**
 | Data-centre networks | browsers from AWS, Azure, Alibaba, Tencent, Hetzner, OVH, DigitalOcean … | **challenge** |
 | Speed | page views per 10 s / 60 s | **challenge**, with pass **slow (429)**, extreme **ban** |
 | No assets | many pages, no CSS/JS/images, no cookies | **challenge** |
+| Watchers ("Taktscanner") | a program that requests the start page or the changelog every 60 min for days, never loading an image – often scouting for new features to copy, or for the next attack | **challenge** for 7 days, also for the whole network |
 | Behaviour (Isolation Forest) | an address that behaves unlike everybody else in the last hour | **challenge** for 6 h |
 | Swarm | one fingerprint from ≥ 12 networks in 5 min, no cookies, no assets | **challenge**, if it continues **deny** |
 | Emergency brake | guest page views ≫ normal | level 1 cloud out · level 2 challenge all new guests · level 3 503 for guests without pass |
@@ -222,6 +224,8 @@ ai-interceptor hot 64512 [hours]           treat an ASN like a data-centre netwo
 ai-interceptor allow add 198.51.100.0/24 [until=2027-01-31] [note]   manual allow list (beats every rule)
 ai-interceptor deny add asn:64500 [until=…] [note]                    manual deny list (address, network, asn:N, ua:REGEX)
 ai-interceptor allow|deny rm ENTRY · allow|deny ls
+ai-interceptor observe add 198.51.100.0/24 [note]                     observe list: logged, never acted on
+ai-interceptor watchers [LOG]              programs that watch pages over days (reads the rotated logs)
 ai-interceptor forest LOG                  behaviour analysis of an access log: the most unusual addresses
 ai-interceptor lists                       refresh crawler ranges and ASN table now
 ai-interceptor watch                       one guard round, prints the report
@@ -259,6 +263,8 @@ All fields are optional; see [`config/example.json`](config/example.json).
 | `access_log`, `err_storm`, `hot_asn_ips`, `kernel_ports` | watcher inputs and thresholds |
 | `allow_file`, `deny_file` | manual lists, default `/etc/ai-interceptor/allow.list` and `deny.list`; picked up within 10 s, entries with `until=` expire by themselves |
 | `attack_query_re` | attacks in the decoded query string (SQL injection, XSS, traversal, JNDI) → ban like a probe; a sensible default is built in |
+| `observe_file` | observe list, default `/etc/ai-interceptor/observe.list` |
+| `takt` | watchers: `watch_paths_re` (default start page), `days` (14), `every_hours` (6), `min_runs`, `min_gap_min` (30), `min_regular` (0.7), `tolerance` (0.25), `jitter_min` (20), `min_days` (3), `still_days`, `still_hits`, `still_share`, `still_followed`, `hold_hours` (168), `act` |
 | `forest` | behaviour tracking: `enabled`, `act`, `window_min` (60), `min_requests` (15), `threshold` (0.62), `max_share` (0.02), `hold_hours` (6), `trees`, `sample` |
 
 ### Behaviour tracking (Isolation Forest)
@@ -269,6 +275,15 @@ and lets an [Isolation Forest](https://en.wikipedia.org/wiki/Isolation_forest) f
 A flagged address is not banned: it only has to pass the challenge on its next page (people click once, machines stay out).
 Allow-listed addresses, verified crawlers, shared egress networks and app/API traffic on the open paths are never flagged.
 See the most unusual addresses of any log with `ai-interceptor forest LOG`; the live result is in `state/forest.json`.
+
+### Watchers ("Taktscanner")
+
+Before an agent copies features or attacks, it watches: the start page, the changelog, the technology page – every hour,
+for days, from changing addresses, with an ordinary browser name. Nothing about a single request looks wrong. Every
+few hours the watcher reads the last 14 days of access log and looks for two traces that survive a change of address,
+user agent and timing: a **beat** (visits to the watched pages at regular intervals, to the minute, on several days, per address and per network)
+and **stillness** (comes back on many days, requests only the watched pages, never loads anything afterwards).
+Found watchers must pass the challenge for 7 days – a person clicks once, a monitor script cannot. 12.5 million log lines take about 30 seconds.
 
 On its first evening in shadow mode it picked out a distributed SQL-injection run from ten residential addresses
 before any rule named it – which is how the query-string attack check came about.

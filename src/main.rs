@@ -9,6 +9,7 @@
 //!   ai-interceptor status            current status of the running gate
 //!   ai-interceptor ban IP [reason] | unban CIDR | hot ASN [hours]
 //!   ai-interceptor allow|deny add ENTRY [until=YYYY-MM-DD] [note] | rm ENTRY | ls   manual lists
+//!   ai-interceptor watchers [LOG]    find programs that watch pages over days (\"Taktscanner\")
 //!   ai-interceptor forest LOG         behaviour analysis (Isolation Forest) of an access log, top addresses
 //!
 //! Config: -c FILE or AII_CONFIG, default /etc/ai-interceptor/config.json
@@ -23,6 +24,7 @@ mod lists;
 mod manual;
 mod nets;
 mod replay;
+mod takt;
 mod util;
 mod watch;
 
@@ -96,9 +98,9 @@ fn main() {
             util::append_line(&q, &line);
             println!("queued: {line} (applied by the gate within 10 s)");
         }
-        "allow" | "deny" => {
+        "allow" | "deny" | "observe" => {
             let c = load();
-            let path = if cmd == "allow" { c.allow_file.clone() } else { c.deny_file.clone() };
+            let path = match cmd.as_str() { "allow" => c.allow_file.clone(), "deny" => c.deny_file.clone(), _ => c.observe_file.clone() };
             manual::cli(&path, &args[1..]);
         }
         "forest" => {
@@ -115,6 +117,17 @@ fn main() {
                     }
                 }
                 None => eprintln!("forest needs a log file"),
+            }
+        }
+        "watchers" => {
+            let mut c = load();
+            if let Some(p) = args.get(1) { c.access_log = p.clone(); }
+            let eng = engine::Engine::new(c.clone());
+            let (lines, cands) = takt::scan(&c, &eng);
+            println!("lines read: {lines}, watchers found: {}", cands.len());
+            for x in &cands {
+                println!("{:<5} {:<42} runs {:>4} every {:>6.1} min regular {:>3.0} % days {:>2} only-watched {:>3.0} % loads-assets {:>3.0} % addrs {:>3}  {}",
+                    x.trace, x.key, x.runs, x.gap_min, x.regular * 100.0, x.days, x.watched_share * 100.0, x.followed_share * 100.0, x.ips, x.ua.chars().take(60).collect::<String>());
             }
         }
         "version" | "--version" => println!("ai-interceptor {}", env!("CARGO_PKG_VERSION")),

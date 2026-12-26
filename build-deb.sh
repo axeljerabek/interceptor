@@ -11,6 +11,7 @@ install -m 0644 packaging/apache/ai-interceptor.conf "$R/etc/ai-interceptor/apac
 mkdir -p "$R/etc/logrotate.d"; install -m 0644 packaging/logrotate/ai-interceptor "$R/etc/logrotate.d/ai-interceptor"
 install -m 0644 config/allow.list "$R/etc/ai-interceptor/allow.list"
 install -m 0644 config/deny.list "$R/etc/ai-interceptor/deny.list"
+install -m 0644 config/observe.list "$R/etc/ai-interceptor/observe.list"
 install -m 0644 packaging/systemd/ai-interceptor-*.service packaging/systemd/ai-interceptor-*.timer "$R/lib/systemd/system/"
 install -m 0644 packaging/systemd/ai-interceptor.tmpfiles "$R/usr/lib/tmpfiles.d/ai-interceptor.conf"
 install -m 0644 README.md "$R/usr/share/doc/ai-interceptor/"
@@ -28,7 +29,7 @@ Description: Zero-trust request gate for Apache
  scripts, fake bots, scraper swarms and exploit probes out. Includes a firewall service,
  a guard agent (every 2 minutes) and an automatic emergency brake.
 CTL
-printf '/etc/ai-interceptor/config.json\n/etc/ai-interceptor/apache-vhost.conf\n/etc/ai-interceptor/allow.list\n/etc/ai-interceptor/deny.list\n' > "$R/DEBIAN/conffiles"
+printf '/etc/ai-interceptor/config.json\n/etc/ai-interceptor/apache-vhost.conf\n/etc/ai-interceptor/allow.list\n/etc/ai-interceptor/deny.list\n/etc/ai-interceptor/observe.list\n' > "$R/DEBIAN/conffiles"
 cat > "$R/DEBIAN/postinst" <<'PI'
 #!/bin/sh
 set -e

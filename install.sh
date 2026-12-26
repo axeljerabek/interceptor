@@ -17,7 +17,7 @@ install -d -m 0755 /etc/ai-interceptor
 [ -f /etc/ai-interceptor/config.json ] || install -m 0640 -g aii config/example.json /etc/ai-interceptor/config.json
 install -m 0644 packaging/apache/ai-interceptor.conf /etc/ai-interceptor/apache-vhost.conf
 install -m 0644 packaging/logrotate/ai-interceptor /etc/logrotate.d/ai-interceptor   # logs kept 14 days
-for l in allow deny; do [ -f /etc/ai-interceptor/$l.list ] || install -m 0644 config/$l.list /etc/ai-interceptor/$l.list; done
+for l in allow deny observe; do [ -f /etc/ai-interceptor/$l.list ] || install -m 0644 config/$l.list /etc/ai-interceptor/$l.list; done
 install -m 0644 packaging/systemd/ai-interceptor-*.service packaging/systemd/ai-interceptor-*.timer /etc/systemd/system/
 install -m 0644 packaging/systemd/ai-interceptor.tmpfiles /etc/tmpfiles.d/ai-interceptor.conf
 systemd-tmpfiles --create /etc/tmpfiles.d/ai-interceptor.conf

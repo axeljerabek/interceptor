@@ -163,6 +163,27 @@ pub fn run_once(cfg: &Config, cfg_path: &str, quiet: bool) -> Value {
         let _ = write_atomic(&format!("{}/forest.json", cfg.state_dir), serde_json::to_vec_pretty(&forest_rep).unwrap_or_default().as_slice());
     }
 
+    // watchers ("Taktscanner"): every few hours over the rotated logs
+    let mut takt_rep = json!(null);
+    let last_takt = st.get("last_takt").and_then(|x| x.as_u64()).unwrap_or(0);
+    if cfg.takt.enabled && !cfg.access_log.is_empty() && t.saturating_sub(last_takt) >= cfg.takt.every_hours.max(1) * 3600 {
+        st["last_takt"] = json!(t);
+        let eng = crate::engine::Engine::new(cfg.clone());
+        let t0 = std::time::Instant::now();
+        let (lines, cands) = crate::takt::scan(cfg, &eng);
+        if cfg.takt.act {
+            for c in &cands {
+                let cmd = if c.net { "suspect_net" } else { "suspect" };
+                append_line(&cmd_q, &format!("{cmd} {} {}", c.sample_ip, cfg.takt.hold_hours * 3600));
+            }
+        }
+        if !cands.is_empty() {
+            actions.push(format!("watchers: {} found → {}", cands.len(), if cfg.takt.act { "challenge" } else { "report only" }));
+        }
+        takt_rep = json!({"ts": t, "lines": lines, "secs": t0.elapsed().as_secs(), "act": cfg.takt.act, "found": cands.iter().map(crate::takt::to_json).collect::<Vec<_>>()});
+        let _ = write_atomic(&format!("{}/takt.json", cfg.state_dir), serde_json::to_vec_pretty(&takt_rep).unwrap_or_default().as_slice());
+    }
+
     let ev_path = format!("{}/events.log", cfg.log_dir);
     let eoff = st.get("ev_off").and_then(|x| x.as_u64()).unwrap_or(0);
     let (etext, enew) = read_from(&ev_path, eoff, 64 * 1024 * 1024);
@@ -242,7 +263,7 @@ pub fn run_once(cfg: &Config, cfg_path: &str, quiet: bool) -> Value {
     let report = json!({
         "ts": t, "mode": cfg.mode, "gate_ok": gate_ok, "gate_age": age,
         "status": status, "round": {"events": kinds, "reasons": whys, "bans": bans, "swarms": swarms, "brakes": brakes,
-        "hot_asns": hot, "error_storms": storms, "forest": forest_rep}, "actions": actions, "alerts": alerts.iter().map(|a| json!([a.0, a.1])).collect::<Vec<_>>(),
+        "hot_asns": hot, "error_storms": storms, "forest": forest_rep, "watchers": takt_rep}, "actions": actions, "alerts": alerts.iter().map(|a| json!([a.0, a.1])).collect::<Vec<_>>(),
         "mailed": sent, "config": cfg_path,
     });
     let _ = write_atomic(&format!("{}/report.json", cfg.state_dir), serde_json::to_vec_pretty(&report).unwrap_or_default().as_slice());

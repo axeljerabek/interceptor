@@ -153,7 +153,9 @@ pub struct Engine {
     allow: NetSet,
     allow_m: crate::manual::ManualList,
     deny_m: crate::manual::ManualList,
+    observe_m: crate::manual::ManualList,
     suspects: HashMap<u128, u64>,
+    suspect_nets: HashMap<u128, u64>,
     cloud: HashSet<u32>,
     shared: HashSet<u32>,
     no_strike: bool,
@@ -263,7 +265,7 @@ impl Engine {
         };
         let events = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/events.log", cfg.log_dir)).ok();
         let t = now();
-        let (cfg_allow, cfg_deny) = (cfg.allow_file.clone(), cfg.deny_file.clone());
+        let (cfg_allow, cfg_deny, cfg_obs) = (cfg.allow_file.clone(), cfg.deny_file.clone(), cfg.observe_file.clone());
         let mut e = Engine {
             cloud: cfg.cloud_asns.iter().copied().collect(),
             shared: cfg.shared_asns.iter().copied().collect(),
@@ -274,7 +276,9 @@ impl Engine {
             allow,
             allow_m: crate::manual::ManualList::load(&cfg_allow, t),
             deny_m: crate::manual::ManualList::load(&cfg_deny, t),
+            observe_m: crate::manual::ManualList::load(&cfg_obs, t),
             suspects: HashMap::new(),
+            suspect_nets: HashMap::new(),
             asn,
             pass_key,
             visitors: HashMap::new(),
@@ -424,11 +428,14 @@ impl Engine {
     pub fn set_suspect(&mut self, ip: &IpAddr, until: u64) {
         self.suspects.insert(ip_key(ip), until);
     }
+    pub fn set_suspect_net(&mut self, ip: &IpAddr, until: u64) {
+        self.suspect_nets.insert(crate::nets::net_key(ip), until);
+    }
 
     /// trusted = never flagged by behaviour: allow lists or a verified crawler from its own network
     pub fn trusted(&self, ip: &IpAddr, ua: &str) -> bool {
         let asn = self.asn.as_ref().map(|a| a.lookup(ip)).unwrap_or(0);
-        if self.allow.contains(ip) || self.allow_m.matches(ip, asn, ua) {
+        if self.allow.contains(ip) || self.allow_m.matches(ip, asn, ua) || self.observe_m.matches(ip, asn, ua) {
             return true;
         }
         self.rx.bots.iter().any(|(_, re, set, asns, _)| re.is_match(ua) && (set.contains(ip) || (asn != 0 && asns.contains(&asn))))
@@ -444,9 +451,10 @@ impl Engine {
     pub fn reload_manual(&mut self, t: u64) {
         self.allow_m = crate::manual::ManualList::load(&self.cfg.allow_file, t);
         self.deny_m = crate::manual::ManualList::load(&self.cfg.deny_file, t);
+        self.observe_m = crate::manual::ManualList::load(&self.cfg.observe_file, t);
     }
     pub fn manual_next_expiry(&self) -> u64 {
-        [self.allow_m.next_expiry, self.deny_m.next_expiry].into_iter().filter(|&x| x > 0).min().unwrap_or(0)
+        [self.allow_m.next_expiry, self.deny_m.next_expiry, self.observe_m.next_expiry].into_iter().filter(|&x| x > 0).min().unwrap_or(0)
     }
 
     pub fn set_hot_asn(&mut self, asn: u32, until: u64) {
@@ -509,6 +517,7 @@ impl Engine {
             self.seen_event.retain(|_, &mut s| t - s < 600);
             self.hot_asns.retain(|_, &mut u| u > t);
             self.suspects.retain(|_, &mut u| u > t);
+            self.suspect_nets.retain(|_, &mut u| u > t);
             let before = self.bans.len();
             self.bans.retain(|_, b| b.until > t);
             if self.bans.len() != before {
@@ -549,6 +558,10 @@ impl Engine {
         }
         if self.deny_m.matches(&ip, asn, &r.ua) {
             return (Verdict::Deny, "deny:manual".into());
+        }
+        if self.observe_m.matches(&ip, asn, &r.ua) {
+            self.event(key, "verdict", &r.ip, r, "observe", Verdict::Ok, json!({"asn": asn, "path": r.path}));
+            return (Verdict::Ok, "observe".into());
         }
         self.no_strike = asn != 0 && self.shared.contains(&asn);
 
@@ -699,7 +712,7 @@ impl Engine {
         }
 
         // behaviour: the Isolation Forest of the watcher found this address unlike everybody else
-        if verdict == Verdict::Ok && !pass && nav && !open && !m(&self.rx.nochal, path) && self.suspects.get(&key).map(|&u| u > t).unwrap_or(false) {
+        if verdict == Verdict::Ok && !pass && nav && !open && !m(&self.rx.nochal, path) && (self.suspects.get(&key).map(|&u| u > t).unwrap_or(false) || self.suspect_nets.get(&crate::nets::net_key(&ip)).map(|&u| u > t).unwrap_or(false)) {
             verdict = Verdict::Chal;
             why = "forest".into();
         }
@@ -861,7 +874,8 @@ impl Engine {
             "swarms": swarms,
             "hot_asns": self.hot_asns,
             "suspects": self.suspects.values().filter(|&&u| u > now()).count(),
-            "manual": {"allow": self.allow_m.entries, "deny": self.deny_m.entries},
+            "suspect_nets": self.suspect_nets.values().filter(|&&u| u > now()).count(),
+            "manual": {"allow": self.allow_m.entries, "deny": self.deny_m.entries, "observe": self.observe_m.entries},
             "visitors": self.visitors.len(),
             "lists": self.list_counts,
             "asn_ranges": self.asn.as_ref().map(|a| a.ranges()).unwrap_or(0),

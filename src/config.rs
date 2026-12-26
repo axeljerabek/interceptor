@@ -209,15 +209,83 @@ pub struct Config {
     /// manual deny list, same format – checked right after the allow lists
     #[serde(default = "d_deny_file")]
     pub deny_file: String,
+    /// manual observe list, same format: logged like everybody else, but never challenged, slowed or banned –
+    /// for visitors you are watching on purpose (they should not notice anything)
+    #[serde(default = "d_observe_file")]
+    pub observe_file: String,
     /// behaviour tracking with an Isolation Forest (watcher)
     #[serde(default)]
     pub forest: ForestCfg,
+    /// watchers ("Taktscanner"): programs observing pages over days
+    #[serde(default)]
+    pub takt: TaktCfg,
 }
+
+#[derive(Deserialize, Serialize, Clone, Debug)]
+pub struct TaktCfg {
+    #[serde(default = "d_true")]
+    pub enabled: bool,
+    /// false = only report (state/takt.json), true = flagged addresses/networks must pass the challenge
+    #[serde(default = "d_true")]
+    pub act: bool,
+    /// pages that are watched (default: the start page)
+    #[serde(default = "d_t_watch")]
+    pub watch_paths_re: String,
+    /// days of access log (rotated files .N / .N.gz)
+    #[serde(default = "d_t_days")]
+    pub days: usize,
+    /// run every … hours (the scan reads all those days)
+    #[serde(default = "d_t_every")]
+    pub every_hours: u64,
+    #[serde(default = "d_t_runs")]
+    pub min_runs: usize,
+    #[serde(default = "d_t_gap")]
+    pub min_gap_min: f64,
+    #[serde(default = "d_t_reg")]
+    pub min_regular: f64,
+    #[serde(default = "d_t_tol")]
+    pub tolerance: f64,
+    /// … but never more than this many minutes off the beat
+    #[serde(default = "d_t_jit")]
+    pub jitter_min: f64,
+    #[serde(default = "d_t_mdays")]
+    pub min_days: usize,
+    #[serde(default = "d_t_sdays")]
+    pub still_days: usize,
+    #[serde(default = "d_t_shits")]
+    pub still_hits: usize,
+    #[serde(default = "d_t_sshare")]
+    pub still_share: f64,
+    #[serde(default = "d_t_sfol")]
+    pub still_followed: f64,
+    #[serde(default = "d_t_hold")]
+    pub hold_hours: u64,
+}
+impl Default for TaktCfg {
+    fn default() -> Self {
+        serde_json::from_str("{}").unwrap()
+    }
+}
+fn d_t_watch() -> String { r"^/(?:index\.php)?$".into() }
+fn d_t_days() -> usize { 14 }
+fn d_t_every() -> u64 { 6 }
+fn d_t_runs() -> usize { 6 }
+fn d_t_gap() -> f64 { 30.0 }
+fn d_t_reg() -> f64 { 0.7 }
+fn d_t_tol() -> f64 { 0.25 }
+fn d_t_jit() -> f64 { 20.0 }
+fn d_t_mdays() -> usize { 3 }
+fn d_t_sdays() -> usize { 6 }
+fn d_t_shits() -> usize { 12 }
+fn d_t_sshare() -> f64 { 0.9 }
+fn d_t_sfol() -> f64 { 0.1 }
+fn d_t_hold() -> u64 { 168 }
 fn d_attack() -> String {
     r"(?i)union(?:\s|/\*.*?\*/|\+|\(|%)+(?:all(?:\s|/\*.*?\*/|\+)+)?select\b|extractvalue\s*\(|updatexml\s*\(|\bsleep\s*\(\s*\d|benchmark\s*\(\s*\d|information_schema|load_file\s*\(|waitfor\s+delay|\b(?:and|or)\s+\d+\s*=\s*\d+\s*(?:--|#|$)|['\x22)]\s*(?:and|or)\s+['\x22(]?\w+['\x22]?\s*=|order\s+by\s+\d+\s*--|<script|javascript:|\bon(?:error|load)\s*=|\.\./\.\./|/etc/passwd|\$\{jndi:".into()
 }
 fn d_allow_file() -> String { "/etc/ai-interceptor/allow.list".into() }
 fn d_deny_file() -> String { "/etc/ai-interceptor/deny.list".into() }
+fn d_observe_file() -> String { "/etc/ai-interceptor/observe.list".into() }
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
 pub struct ForestCfg {
